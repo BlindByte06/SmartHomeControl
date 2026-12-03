@@ -1725,7 +1725,7 @@ class PetlibroDrinksDialog(wx.Dialog):
         sizer.Add(row, 0, wx.EXPAND | wx.ALL, 10)
 
         # Translators: Label of the list of drinks in the drinks dialog.
-        sizer.Add(wx.StaticText(self, label=_("&Drinks:")), 0,
+        sizer.Add(wx.StaticText(self, label=_("D&rinks:")), 0,
                   wx.LEFT | wx.RIGHT, 10)
         self.list = wx.ListBox(self, style=wx.LB_SINGLE)
         # Translators: Accessible name of the list of drinks.

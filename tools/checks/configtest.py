@@ -71,6 +71,28 @@ def conf_keys_used(tree):
     return read, written
 
 
+def table_settings(tree):
+    """(attribute, key) of every row of _PLAIN_SETTINGS in __init__.py.
+
+    load_settings, its fallback and save_settings walk that table in a loop,
+    so the keys and attributes in it never appear as a ``conf.get("key")`` or
+    a ``self.x = ...`` the scans above could see.
+    """
+    for node in tree.body:
+        if (isinstance(node, ast.Assign) and node.targets
+                and isinstance(node.targets[0], ast.Name)
+                and node.targets[0].id == '_PLAIN_SETTINGS'
+                and isinstance(node.value, ast.Tuple)):
+            rows = []
+            for row in node.value.elts:
+                if (isinstance(row, ast.Tuple) and len(row.elts) == 3
+                        and isinstance(row.elts[0], ast.Constant)
+                        and isinstance(row.elts[1], ast.Constant)):
+                    rows.append((row.elts[0].value, row.elts[1].value))
+            return rows
+    return []
+
+
 def confspec(tree):
     """The declared keys and their declarations."""
     for node in tree.body:
@@ -141,6 +163,11 @@ def main():
 
     spec = confspec(consts)
     read, written = conf_keys_used(plugin)
+    # The table is read AND written by its three loops.
+    table = table_settings(plugin)
+    table_keys = {key for _attr, key in table}
+    read |= table_keys
+    written |= table_keys
     used = read | written
 
     # The credential store reads and clears its keys through a loop over
@@ -155,6 +182,15 @@ def main():
 
     print('== every setting the code touches is declared ==')
     check('CONFSPEC was found', bool(spec), str(len(spec)) + ' keys')
+    check('the settings table was found', len(table) > 20,
+          str(len(table)) + ' rows')
+    check('no key and no attribute stands in the table twice',
+          len(table_keys) == len(table)
+          and len({attr for attr, _key in table}) == len(table))
+    src_plugin = _source('__init__.py')
+    check('load, fallback and save all walk the table',
+          src_plugin.count('in _PLAIN_SETTINGS:') == 3,
+          str(src_plugin.count('in _PLAIN_SETTINGS:')))
     # The one that cost a settings dialog: undeclared means the value comes
     # back as text as soon as it has been saved once.
     undeclared = sorted(used - set(spec))
@@ -179,6 +215,7 @@ def main():
     print('== the notifications tab and the settings agree ==')
     attrs = notification_attributes(panel)
     assigned = self_attributes_assigned(plugin)
+    assigned |= {attr for attr, _key in table}
     check('the tab was read', bool(attrs), str(len(attrs)) + ' checkboxes')
     # A checkbox whose attribute the plugin never sets falls back to the
     # tuple's default and silently stops reflecting the setting.

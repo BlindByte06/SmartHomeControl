@@ -368,7 +368,13 @@ class _ChangeDetectionMixin:
         with self._devices_lock:
             for device in self.devices:
                 if device.uuid == device_uuid:
-                    device._is_on = new_state
+                    # Only a device without outlets takes the state over: the
+                    # state of ONE outlet used to land on the strip itself,
+                    # so the strip read "on" or "off" after whichever outlet
+                    # had been switched last. The outlet already has its
+                    # value (MerossChannel.mark_push_update).
+                    if channel_name is None:
+                        device._is_on = new_state
                     # For multi-channel devices: also update all channels
                     if hasattr(device, '_update_channels_status'):
                         device._update_channels_status()

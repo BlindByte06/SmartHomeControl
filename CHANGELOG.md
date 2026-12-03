@@ -2,6 +2,39 @@
 
 The GitHub release notes are built from the section of the released version.
 
+## 26.12.1 (December 2026)
+
+### New Features
+
+- NVDA's Tools menu has a "Smart Home Control" submenu that opens the device menu and the settings. Each entry shows the gesture assigned to it.
+- A Netatmo authorisation waiting for the browser can be cancelled with the same button.
+
+### Changes
+
+- The filter and the sort order of the device menu keep the focus, so the options can be read one after the other.
+- The status line and the filter warning of the device menu are read-only fields that can be read character by character and copied.
+- Every accelerator key reaches one control only, in English and in German. "Cancel" in the settings and "Close" in the device menu no longer have one.
+- The "Settings" button of the device menu no longer has its shortcut read out twice.
+- The events of the history have four columns; the platform is in the details.
+- The favourites layer does not open while a key layer of another add-on is active.
+- Dialogs of the add-on close when the add-on is reloaded.
+- The temperature of a VeSync tower fan is recorded with one decimal.
+
+### Bug Fixes
+
+- A Netatmo authorisation granted in the settings is kept when the settings are saved. A first setup no longer needs the browser twice.
+- After Netatmo is authorised again, the add-on signs in with the new authorisation without an NVDA restart.
+- Testing the Netatmo connection works right after the authorisation.
+- A Netatmo authorisation is discarded when the settings are cancelled.
+- Meross devices that were offline when NVDA started are shown as online once they are back.
+- A Meross device switched before it was registered appears in the history under its name instead of "Unknown device".
+- A Meross device that goes offline while NVDA runs is shown as offline instead of "Off".
+- An offline Meross device no longer changes to "Off" in the open device menu.
+- After an outlet of a power strip is switched, the status line of the device shows the new state at once.
+- When one outlet of a Meross power strip is switched elsewhere, the outlets that did not change are no longer announced or recorded in the history.
+- After a Meross device is switched, the focus stays on the switch row and only the result is read.
+- An account without devices counts as signed in.
+
 ## 26.10.2 (October 2026)
 
 ### New Features

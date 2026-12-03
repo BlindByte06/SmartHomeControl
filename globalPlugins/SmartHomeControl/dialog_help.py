@@ -509,7 +509,10 @@ class _ContextHelpMixin:
             # Translators: One piece of the device help spoken with F1. The
             # pieces are joined with ". ", so no full stop at the end.
             parts.append(_("Channel: {name}").format(name=channel.name))
-            parts.append(_("Status: {status}").format(status=_("On") if channel.is_on else _("Off")))
+            if getattr(channel, 'is_offline', False):
+                parts.append(_("Status: offline"))
+            else:
+                parts.append(_("Status: {status}").format(status=_("On") if channel.is_on else _("Off")))
             if channel.has_power_meter:
                 power = channel.get_power()
                 if power is not None:

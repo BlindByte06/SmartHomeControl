@@ -173,7 +173,7 @@ class HistoryDialog(wx.Dialog):
         # Time range filter
         # Translators: Label of the period filter in the history. & marks the
         # accelerator.
-        filter_sizer.Add(wx.StaticText(self, label=_("&Period:")), 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 4)
+        filter_sizer.Add(wx.StaticText(self, label=_("P&eriod:")), 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 4)
         # Translators: Time range filter options in the history dialog.
         self.time_filter = wx.Choice(self, choices=[
             _("All time"), _("Last hour"), _("Last 24 hours"),
@@ -211,7 +211,7 @@ class HistoryDialog(wx.Dialog):
         btn_sizer.Add(export_btn, 0, wx.RIGHT, 8)
 
         # Translators: Button for deleting the history.
-        clear_btn = wx.Button(self, label=_("De&lete history"))
+        clear_btn = wx.Button(self, label=_("Delete &history"))
         clear_btn.Bind(wx.EVT_BUTTON, self._on_clear_history)
         btn_sizer.Add(clear_btn, 0, wx.RIGHT, 8)
 
@@ -252,10 +252,13 @@ class HistoryDialog(wx.Dialog):
                 (_("Latest value"), 110), (_("Latest reading"), 140),
             ]
         else:
+            # Four columns here too, for the same reason. The platform went:
+            # it can be chosen as a filter above the list and stands in the
+            # detail view, one Enter away.
             # Translators: Column headers of the event view.
             columns = [
-                (_("Time"), 90), (_("Device"), 170), (_("Platform"), 90),
-                (_("Event"), 240), (_("Source"), 90),
+                (_("Time"), 90), (_("Device"), 200),
+                (_("Event"), 300), (_("Source"), 90),
             ]
         for index, (label, width) in enumerate(columns):
             self.list_ctrl.InsertColumn(index, label, width=width)
@@ -382,16 +385,14 @@ class HistoryDialog(wx.Dialog):
             time_str = dt.strftime('%H:%M:%S') if dt else ''
             # Translators: Placeholder for an unknown device name.
             device_name = entry.get('device_name', _("Unknown"))
-            platform = entry.get('platform', '').capitalize()
             action_text = _format_action_text(entry.get('action', ''),
                                               entry.get('details', ''))
             source = _source_text(entry.get('source', ''))
 
             idx = self.list_ctrl.InsertItem(row, time_str)
             self.list_ctrl.SetItem(idx, 1, device_name)
-            self.list_ctrl.SetItem(idx, 2, platform)
-            self.list_ctrl.SetItem(idx, 3, action_text)
-            self.list_ctrl.SetItem(idx, 4, source)
+            self.list_ctrl.SetItem(idx, 2, action_text)
+            self.list_ctrl.SetItem(idx, 3, source)
             self._row_data.append(entry)
             row += 1
 

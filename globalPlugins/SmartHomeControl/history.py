@@ -1708,12 +1708,19 @@ def _detail_text(action, details):
 
 # Singleton instance
 _instance = None
+# Guards the creation of the single instance. The scheduler, the worker
+# threads of the dialogs and the wx thread all ask for it; two of them
+# asking at the same first moment each built one, and what the loser had
+# collected by then was written by nobody.
+_instance_lock = threading.Lock()
 
 def get_history():
     """Returns the global history instance (singleton)"""
     global _instance
     if _instance is None:
-        _instance = DeviceHistory()
+        with _instance_lock:
+            if _instance is None:
+                _instance = DeviceHistory()
     return _instance
 
 

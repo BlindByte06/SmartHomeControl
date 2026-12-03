@@ -653,7 +653,7 @@ def main():
     plugin.netatmo_refresh_token = ''
     plugin._apply_saved_settings({'netatmo'})
     check('neue Netatmo-Daten ohne Freigabe: der Hinweis auf "Connect"',
-          any('authorise again' in m for m in spoken), str(spoken))
+          any('authorize again' in m for m in spoken), str(spoken))
 
     print('== Das Menue speichert ueber denselben Weg ==')
 

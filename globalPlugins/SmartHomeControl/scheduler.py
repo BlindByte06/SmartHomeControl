@@ -545,6 +545,9 @@ class _SchedulerMixin:
             self.platform_health.note_devices(
                 'meross', report.get('answered'), report.get('missing'))
             self._adopt_meross_devices(report.get('discovered'))
+            if self._swap_revived_meross(report.get('revived')):
+                # The tree holds the offline objects; it is rebuilt.
+                self._notify_menu_of_login()
             log.debug(f"Scheduler Meross: {len(meross_devs)} devices updated")
             # Not one device answered: that is the platform, not the devices.
             # Meross used to report success here whatever came back, because
@@ -585,6 +588,36 @@ class _SchedulerMixin:
             self.api.set_wrapped_devices(meross_devs)
         except Exception as e:
             log.debug(f"Could not hand over the device list: {e}")
+
+    def _swap_revived_meross(self, revived, devices=None):
+        """Puts real wrappers in the place of offline ones.
+
+        See MerossAPI.update_device_status, "revived". ``devices`` is a
+        list of the caller to swap in as well - the refresh of the dialog
+        builds the new device list from one. Returns that list (or True)
+        when anything was swapped, None otherwise.
+        """
+        if not revived:
+            return None
+        fresh = {d.unique_id: d for d in revived}
+
+        def swapped(items):
+            return [fresh.get(getattr(d, 'unique_id', None), d)
+                    if (getattr(d, 'is_offline', False)
+                        and platform_of(d) == 'meross') else d
+                    for d in items]
+
+        with self._devices_lock:
+            self.devices = swapped(self.devices)
+            meross_devs = [d for d in self.devices
+                           if platform_of(d) == 'meross']
+        log.info(f"{len(fresh)} Meross device(s) back online in the device list")
+        # The push routing reads this list.
+        try:
+            self.api.set_wrapped_devices(meross_devs)
+        except Exception as e:
+            log.debug(f"Could not hand over the device list: {e}")
+        return swapped(devices) if devices is not None else True
 
     def _refresh_netatmo(self):
         if not (self.netatmo_api and self.use_netatmo):

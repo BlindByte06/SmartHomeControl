@@ -1,6 +1,6 @@
 # Checks
 
-Eighteen scripts that verify invariants which are easy to break and expensive
+Nineteen scripts that verify invariants which are easy to break and expensive
 to notice late. They need no NVDA and no cloud account: most of them read the
 shipped source with `ast` and check properties of it, while `fryertest.py` and
 `sensortest.py` import a module with the two NVDA-only modules stubbed, and
@@ -26,6 +26,7 @@ python tools/checks/libstest.py
 python tools/checks/petlibrotest.py
 python tools/checks/logintest.py
 python tools/checks/merosslibtest.py
+python tools/checks/acceleratortest.py
 ```
 
 Each prints one line per check and ends with `GESAMT: ALLE TESTS OK` or a
@@ -221,7 +222,15 @@ previous value), from both the bypassV2 response and the device list.
 **tokentest.py** — the Netatmo token handling: that a rotated refresh token
 is persisted, and that the diagnostics read the live value rather than a
 copy taken at sign-in. Also the local callback of the sign-in: a call with a
-wrong state is turned away instead of ending the sign-in.
+wrong state is turned away instead of ending the sign-in. And the settings:
+an authorisation granted there survives the save (it used to be wiped when
+the client ID was new, and never reached the running session when it was
+not).
+
+**acceleratortest.py** - that no "&" letter stands twice in one dialog, in
+the English source and in every catalogue under `locale/`. Given to two
+controls, Alt+letter only moves the focus between them: Alt+S in the
+settings did not save.
 
 **petlibrotest.py** - the Petlibro feeder and water fountain, the first
 devices here whose commands reach an animal. Replays the status of a real
@@ -293,7 +302,16 @@ each sensor's object and value afterwards. It also counts what one update
 sends: meross_iot builds a device class from mixins, each with an update of
 its own adds a message, and the hourly budget had counted one per poll
 whatever the device was. Switching is charged as well, and a push for one
-outlet of a power strip names that outlet.
+outlet of a power strip names that outlet. A strip reports every outlet in
+each push; since 2026-11-18 the first push after a sign-in announces only
+the outlet that changed, compared with what the add-on shows (it used to
+announce the untouched one too and write it to the history as "external").
+Since 2026-12-03 also a device that was offline at the sign-in and comes
+online later: its stand-in is replaced by a real wrapper, in the device list
+and in the list the menu refreshes from, and only once the device has
+answered one update - meross_iot enrols a device without reading its state,
+and a wrapper built before that showed "Off" and made meross_iot log an
+ERROR for each device that came back.
 
 ## Why these and not a test framework
 

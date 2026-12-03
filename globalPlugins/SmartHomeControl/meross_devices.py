@@ -730,6 +730,11 @@ class MerossChannel:
         """
         return self._parent_device._device
 
+    @property
+    def is_offline(self):
+        """An outlet is offline when its device is."""
+        return bool(getattr(self._parent_device, 'is_offline', False))
+
     def mark_push_update(self, state):
         """Applies a state received via MQTT push and opens the grace window.
 
@@ -804,7 +809,10 @@ class MerossDevice:
     _subdevice_id = None
     is_channel = False       # counterpart to MerossChannel.is_channel = True
     is_multi_channel = False
-    is_offline = False
+    # Set for a device that is offline as a whole object: the stand-in for a
+    # device the sign-in found offline, a hub sensor carried over. The poll
+    # skips those (see MerossAPI.update_device_status).
+    _marked_offline = False
     # A garage door opener or a roller shutter (see _is_opener). Shown, never
     # switched: the add-on has no open/close with a confirmation, and an
     # on/off guessed for a door is not one to send.
@@ -862,6 +870,32 @@ class MerossDevice:
             self._update_status()
         except Exception as e:
             log.debug(f"Ignored error in __init__: {e}")
+
+    @property
+    def is_offline(self):
+        """Whether the device is offline - marked so, or reported so.
+
+        It used to be a plain attribute that only the offline stand-in set.
+        A device that was online at the sign-in and lost its connection
+        later kept ``False``: the menu showed "Off" and offered to switch it
+        on. meross_iot does know better - a push sets ``online_status`` to
+        OFFLINE, the next one back to ONLINE - so that is read here, each
+        time, and the device comes back by itself.
+
+        Only OFFLINE counts. UNKNOWN is what every device carries for the
+        moment of an MQTT reconnect, and a hub sensor has no status of its
+        own that could be trusted (see _meross_subdevice_online).
+        """
+        if self._marked_offline:
+            return True
+        if self._subdevice_id:
+            return False
+        status = getattr(getattr(self, '_device', None), 'online_status', None)
+        return getattr(status, 'value', None) == 2  # OnlineStatus.OFFLINE
+
+    @is_offline.setter
+    def is_offline(self, value):
+        self._marked_offline = bool(value)
 
     def _setup_channels(self, device):
         """Determines the outlets of a multi-outlet device - as offline does.

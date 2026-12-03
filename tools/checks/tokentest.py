@@ -264,8 +264,137 @@ def test_oauth_callback():
           and oauth.auth_code == 'echt')
 
 
+def test_settings_keep_the_authorisation():
+    """An authorisation granted in the settings survives the save.
+
+    It did not, in two ways. The tokens went straight into the plugin, and
+    the save that followed wiped them: _commit compared the client ID with
+    the one stored BEFORE this dialog, took a newly typed one for another
+    app registration and discarded "its" tokens - the ones just granted, so
+    every first setup needed the browser twice. And with the client ID
+    unchanged nothing logged in again: the running session kept the tokens
+    it had (none, after an authorisation that expired) until NVDA restarted.
+    """
+    print('== Eine Autorisierung aus den Einstellungen bleibt erhalten ==')
+    path = os.path.join(BASE, 'settings_panel.py')
+    src = io.open(path, encoding='utf-8').read()
+
+    def function(name):
+        for node in ast.walk(ast.parse(src)):
+            if isinstance(node, ast.FunctionDef) and node.name == name:
+                return ast.get_source_segment(src, node)
+        raise SystemExit(f'nicht gefunden: {name}')
+
+    connect = function('on_connect_netatmo')
+    check('das Verbinden schreibt nichts ins Plugin',
+          'self.plugin.netatmo_' not in connect,
+          'sonst bleiben nach Abbrechen Tokens der neuen App neben der alten Client-ID')
+    check('es merkt sich die Tokens mit ihrer Client-ID',
+          'self._oauth_result = (client_id, api.get_tokens())' in connect)
+    check('ein zweiter Druck beendet das Warten',
+          'self._cancel_oauth()' in connect
+          and 'cancel_event=cancel' in connect)
+
+    on_ok = function('on_ok')
+    check('neue Tokens zaehlen beim Speichern als Aenderung',
+          'or netatmo_tokens):' in on_ok and "changed.add('netatmo')" in on_ok,
+          'sonst meldet sich die laufende Sitzung nicht neu an')
+    check('nur Tokens der Client-ID, die gespeichert wird',
+          'self._oauth_result[0] == netatmo_client_id' in on_ok)
+
+    class Stop(Exception):
+        pass
+
+    class Plugin:
+        def __init__(self):
+            self.netatmo_client_id = ''
+            self.netatmo_access_token = 'alt-a'
+            self.netatmo_refresh_token = 'alt-r'
+            self.netatmo_token_expiry = 1
+            self.netatmo_api = object()
+            self.petlibro_api = None
+            self.saved = 0
+
+        def save_settings(self, flush=False):
+            self.saved += 1
+
+    class Dialog:
+        _is_destroyed = False
+        _cancelled = False
+        _notify_checkboxes = {}
+
+        def EndModal(self, code):
+            self.ended = code
+
+    env = {'log': Log(), 'ui': type('ui', (), {'message': staticmethod(lambda m: None)}),
+           'wx': type('wx', (), {'ID_OK': 1}), '_': lambda s: s}
+    exec(compile(ast.parse(function('_commit')), path, 'exec'), env)
+
+    def pending(**over):
+        base = dict.fromkeys((
+            'email', 'password', 'netatmo_client_id', 'netatmo_client_secret',
+            'vesync_email', 'vesync_password', 'vesync_country',
+            'cozytouch_email', 'cozytouch_password', 'petlibro_email',
+            'petlibro_password', 'start_tab'), '')
+        base.update(dict.fromkeys((
+            'auto_login', 'announce_external_changes', 'use_meross',
+            'use_netatmo', 'use_vesync', 'use_cozytouch', 'use_petlibro'),
+            False))
+        base.update(netatmo_redirect_port=9876, vesync_filter_threshold=15,
+                    fav_layer_switch_window=3, cozytouch_capacity_liters=0,
+                    vesync_creds=None, cozytouch_token=None,
+                    petlibro_token=None, changed=set(), netatmo_new_app=False,
+                    netatmo_tokens=None)
+        base.update(over)
+        return base
+
+    fresh = {'access_token': 'neu-a', 'refresh_token': 'neu-r',
+             'token_expiry': 99}
+
+    # First setup: client ID typed, connected, saved.
+    dialog, dialog.plugin = Dialog(), Plugin()
+    env['_commit'](dialog, pending(
+        netatmo_client_id='app', netatmo_new_app=True, netatmo_tokens=fresh,
+        changed={'netatmo'}))
+    plugin = dialog.plugin
+    check('Ersteinrichtung: die frischen Tokens ueberleben das Speichern',
+          (plugin.netatmo_access_token, plugin.netatmo_refresh_token,
+           plugin.netatmo_token_expiry) == ('neu-a', 'neu-r', 99),
+          plugin.netatmo_refresh_token)
+    check('und die alte Sitzung weicht einer neuen Anmeldung',
+          plugin.netatmo_api is None and plugin.saved == 1)
+
+    # Authorised again with the client ID unchanged.
+    dialog, dialog.plugin = Dialog(), Plugin()
+    env['_commit'](dialog, pending(netatmo_tokens=fresh, changed={'netatmo'}))
+    check('erneut autorisiert: neue Tokens, neue Anmeldung',
+          dialog.plugin.netatmo_refresh_token == 'neu-r'
+          and dialog.plugin.netatmo_api is None)
+
+    # A new client ID without an authorisation still drops the old tokens.
+    dialog, dialog.plugin = Dialog(), Plugin()
+    env['_commit'](dialog, pending(netatmo_client_id='andere',
+                                   netatmo_new_app=True, changed={'netatmo'}))
+    check('neue Client-ID ohne Autorisierung: die alten Tokens gehen',
+          dialog.plugin.netatmo_refresh_token == ''
+          and dialog.plugin.netatmo_api is None)
+
+    # Nothing about Netatmo touched: the session stays.
+    dialog, dialog.plugin = Dialog(), Plugin()
+    session = dialog.plugin.netatmo_api
+    env['_commit'](dialog, pending())
+    check('nichts geaendert: Tokens und Sitzung bleiben',
+          dialog.plugin.netatmo_refresh_token == 'alt-r'
+          and dialog.plugin.netatmo_api is session)
+
+    net = io.open(os.path.join(BASE, 'netatmo_api.py'), encoding='utf-8').read()
+    check('das Warten auf den Browser laesst sich beenden',
+          'cancel_event is not None and cancel_event.is_set()' in net)
+
+
 def main():
     test_api_notifies()
+    test_settings_keep_the_authorisation()
     test_oauth_callback()
     test_plugin_persists()
     test_diagnostics()

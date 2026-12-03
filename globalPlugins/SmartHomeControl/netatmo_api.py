@@ -835,7 +835,7 @@ class NetatmoAPI:
     # ----------------------------------------------------------
     # OAuth2 flow
     # ----------------------------------------------------------
-    def start_oauth_flow(self, scopes=None, timeout=120):
+    def start_oauth_flow(self, scopes=None, timeout=120, cancel_event=None):
         """
         Starts the OAuth2 authorization code flow.
 
@@ -850,6 +850,8 @@ class NetatmoAPI:
         Args:
             scopes: list of scopes (default: read_station, read/write_thermostat)
             timeout: max. wait time for the browser callback in seconds
+            cancel_event: optional threading.Event; once set, the wait ends
+                within a second and the port is free again
 
         Returns:
             True on success
@@ -878,7 +880,9 @@ class NetatmoAPI:
                 "the settings (and register it at dev.netatmo.com as well), "
                 "or close the program blocking it. ({error})"
             ).format(port=self.redirect_port, error=e))
-        server.timeout = 5  # short timeout per handle_request() pass
+        # Short timeout per handle_request() pass: that is how long a
+        # cancelled flow goes on holding the port.
+        server.timeout = 1
 
         # Instance-based OAuth state (safe with parallel calls)
         server.oauth_state = _OAuthState(expected_state=state)
@@ -902,6 +906,8 @@ class NetatmoAPI:
         deadline = time.time() + timeout
         try:
             while time.time() < deadline:
+                if cancel_event is not None and cancel_event.is_set():
+                    break
                 server.handle_request()
                 # Check whether a code or an error was received
                 if server.oauth_state.auth_code or server.oauth_state.auth_error:
@@ -910,6 +916,9 @@ class NetatmoAPI:
             server.server_close()
 
         # Check the result
+        if cancel_event is not None and cancel_event.is_set():
+            # Translators: Announcement when the user cancels the OAuth2 flow.
+            raise RuntimeError(_("Netatmo connection cancelled"))
         if server.oauth_state.auth_error:
             # Translators: Error message when the user declines the Netatmo
             # authorization in the browser or Netatmo returns an error.

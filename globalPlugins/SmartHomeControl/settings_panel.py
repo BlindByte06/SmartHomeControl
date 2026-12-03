@@ -178,6 +178,13 @@ class SmartHomeSettingsDialog(wx.Dialog):
         # been deleted". The same pattern as in the device dialog
         # (_safe_call_after + _is_destroyed) prevents that.
         self._is_destroyed = False
+        # A Netatmo authorisation granted while this dialog is open:
+        # (client ID it was granted to, tokens). Kept here and written to
+        # the plugin by _commit only - see on_connect_netatmo.
+        self._oauth_result = None
+        # Set to end a running authorisation: by its button, and when the
+        # dialog closes, so the local callback server gives its port back.
+        self._oauth_cancel = None
         self.Bind(wx.EVT_WINDOW_DESTROY, self._on_window_destroy)
         self._create_ui()
         if focus_platform:
@@ -238,7 +245,14 @@ class SmartHomeSettingsDialog(wx.Dialog):
         # dialog's own destruction counts.
         if event.GetEventObject() is self:
             self._is_destroyed = True
+            self._cancel_oauth()
         event.Skip()
+
+    def _cancel_oauth(self):
+        """Ends a Netatmo authorisation that is still waiting, if any."""
+        cancel = self._oauth_cancel
+        if cancel is not None:
+            cancel.set()
 
     def _safe_call_after(self, func, *args, **kwargs):
         """wx.CallAfter that does nothing once the dialog has closed.
@@ -317,7 +331,7 @@ class SmartHomeSettingsDialog(wx.Dialog):
         self.tab_notifications = wx.Panel(self.notebook)
         self._create_notifications_tab(self.tab_notifications)
         # Translators: Tab name "Notifications".
-        self.notebook.AddPage(self.tab_notifications, _("&Notifications"))
+        self.notebook.AddPage(self.tab_notifications, _("Notificat&ions"))
 
         mainSizer.Add(self.notebook, 1, wx.EXPAND | wx.ALL, 5)
 
@@ -336,7 +350,7 @@ class SmartHomeSettingsDialog(wx.Dialog):
         buttonSizer.Add(okBtn, flag=wx.RIGHT, border=5)
 
         # Translators: "Cancel" button in the settings dialog.
-        cancelBtn = wx.Button(self, wx.ID_CANCEL, _("&Cancel"))
+        cancelBtn = wx.Button(self, wx.ID_CANCEL, _("Cancel"))
         # Own handler instead of the default behaviour: a credential check
         # started by "Save" may still be running, and its result must not
         # save anything after a cancel. Escape reaches this handler too - wx
@@ -399,21 +413,21 @@ class SmartHomeSettingsDialog(wx.Dialog):
         platformSizer = wx.StaticBoxSizer(platformBox, wx.VERTICAL)
 
         # Translators: Checkbox label for enabling the Meross platform.
-        self.chkMeross = wx.CheckBox(panel, label=_("Use &Meross"))
+        self.chkMeross = wx.CheckBox(panel, label=_("Use M&eross"))
         self.chkMeross.SetValue(self.plugin.use_meross)
         # Dynamically refresh the notifications tab when a platform is toggled
         self.chkMeross.Bind(wx.EVT_CHECKBOX, self._on_platform_toggle)
         platformSizer.Add(self.chkMeross, flag=wx.ALL, border=5)
 
         # Translators: Checkbox label for enabling the Netatmo platform.
-        self.chkNetatmo = wx.CheckBox(panel, label=_("Use &Netatmo"))
+        self.chkNetatmo = wx.CheckBox(panel, label=_("Use Ne&tatmo"))
         self.chkNetatmo.SetValue(self.plugin.use_netatmo)
         self.chkNetatmo.Bind(wx.EVT_CHECKBOX, self._on_platform_toggle)
         platformSizer.Add(self.chkNetatmo, flag=wx.ALL, border=5)
 
         # Translators: Checkbox label for enabling the VeSync platform (covers
         # Levoit, Cosori, Etekcity).
-        self.chkVesync = wx.CheckBox(panel, label=_("Use &VeSync (Levoit, "
+        self.chkVesync = wx.CheckBox(panel, label=_("Use VeS&ync (Levoit, "
                                                     "Cosori, Etekcity)"))
         self.chkVesync.SetValue(getattr(self.plugin, 'use_vesync', False))
         self.chkVesync.Bind(wx.EVT_CHECKBOX, self._on_platform_toggle)
@@ -423,7 +437,7 @@ class SmartHomeSettingsDialog(wx.Dialog):
         # (Atlantic / Austria Email hot water heat pumps). Marked as
         # experimental - only one device model has been tested so far.
         self.chkCozytouch = wx.CheckBox(panel, label=_(
-            "Use &Cozytouch (Atlantic, Austria Email) - experimental"))
+            "Use Co&zytouch (Atlantic, Austria Email) - experimental"))
         self.chkCozytouch.SetValue(getattr(self.plugin, 'use_cozytouch', False))
         self.chkCozytouch.Bind(wx.EVT_CHECKBOX, self._on_platform_toggle)
         platformSizer.Add(self.chkCozytouch, flag=wx.ALL, border=5)
@@ -431,7 +445,7 @@ class SmartHomeSettingsDialog(wx.Dialog):
         # Translators: Checkbox label for enabling the Petlibro platform (pet
         # feeders and water fountains). Marked as experimental.
         self.chkPetlibro = wx.CheckBox(panel, label=_(
-            "Use &Petlibro (feeders, water fountains) - experimental"))
+            "Use Petli&bro (feeders, water fountains) - experimental"))
         self.chkPetlibro.SetValue(getattr(self.plugin, 'use_petlibro', False))
         self.chkPetlibro.Bind(wx.EVT_CHECKBOX, self._on_platform_toggle)
         platformSizer.Add(self.chkPetlibro, flag=wx.ALL, border=5)
@@ -449,7 +463,7 @@ class SmartHomeSettingsDialog(wx.Dialog):
         # Start tab: which tab is active when the menu opens.
         startTabSizer = wx.BoxSizer(wx.HORIZONTAL)
         # Translators: Label before the start tab selection.
-        startTabLabel = wx.StaticText(panel, label=_("Show on &open:"))
+        startTabLabel = wx.StaticText(panel, label=_("S&how on open:"))
         startTabSizer.Add(startTabLabel, flag=wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, border=6)
         # Translators: The two choices for the start tab (device list / favorites).
         self._startTabValues = ['devices', 'favorites']
@@ -470,7 +484,7 @@ class SmartHomeSettingsDialog(wx.Dialog):
         favSizer = wx.BoxSizer(wx.HORIZONTAL)
         # Translators: Label of the input field for how long a favorites
         # layer digit may still be pressed a second time to switch.
-        favLabel = wx.StaticText(panel, label=_("Favorites layer: &switching "
+        favLabel = wx.StaticText(panel, label=_("&Favorites layer: switching "
                                                 "press valid for (seconds):"))
         self.favSwitchWindowCtrl = wx.TextCtrl(
             panel, value=str(getattr(self.plugin, 'fav_layer_switch_window',
@@ -642,7 +656,7 @@ class SmartHomeSettingsDialog(wx.Dialog):
 
         # Password
         # Translators: Label of the password input field (Meross).
-        passwordLabel = wx.StaticText(panel, label=_("&Password:"))
+        passwordLabel = wx.StaticText(panel, label=_("Pass&word:"))
         self.merossPasswordCtrl = wx.TextCtrl(
             panel, value="", style=wx.TE_PASSWORD)
         self.merossPasswordCtrl.SetName(self._password_field_name(
@@ -692,7 +706,7 @@ class SmartHomeSettingsDialog(wx.Dialog):
         formSizer.AddGrowableCol(1)
 
         # Translators: Label of the client ID field for Netatmo OAuth2.
-        idLabel = wx.StaticText(panel, label=_("Client &ID:"))
+        idLabel = wx.StaticText(panel, label=_("Client I&D:"))
         self.netatmoIdCtrl = wx.TextCtrl(
             panel, value=getattr(self.plugin, 'netatmo_client_id', ''))
         # Translators: Accessible name of the Netatmo id field in the Netatmo
@@ -702,7 +716,7 @@ class SmartHomeSettingsDialog(wx.Dialog):
         formSizer.Add(self.netatmoIdCtrl, flag=wx.EXPAND)
 
         # Translators: Label of the client secret field for Netatmo OAuth2.
-        secretLabel = wx.StaticText(panel, label=_("Client &secret:"))
+        secretLabel = wx.StaticText(panel, label=_("Client s&ecret:"))
         self.netatmoSecretCtrl = wx.TextCtrl(
             panel, value="", style=wx.TE_PASSWORD)
         self.netatmoSecretCtrl.SetName(self._password_field_name(
@@ -715,7 +729,7 @@ class SmartHomeSettingsDialog(wx.Dialog):
         formSizer.Add(self.netatmoSecretCtrl, flag=wx.EXPAND)
 
         # Translators: Label of the port field for the local OAuth2 callback.
-        portLabel = wx.StaticText(panel, label=_("Redirect &port:"))
+        portLabel = wx.StaticText(panel, label=_("Redi&rect port:"))
         self.netatmoPortCtrl = wx.SpinCtrl(
             panel, min=1024, max=65535,
             initial=int(getattr(self.plugin, 'netatmo_redirect_port', NETATMO_REDIRECT_PORT)))
@@ -733,7 +747,7 @@ class SmartHomeSettingsDialog(wx.Dialog):
         # OAuth connect button
         # Translators: Button starts the OAuth2 flow in the browser.
         self.netatmoConnectBtn = wx.Button(panel, label=_("Connect to "
-                                                          "&Netatmo (OAuth2)"))
+                                                          "Netatmo (&OAuth2)"))
         # Translators: Accessible name of the Netatmo connect button in the
         # Netatmo tab of the settings.
         self.netatmoConnectBtn.SetName(_("Connect to Netatmo"))
@@ -808,7 +822,7 @@ class SmartHomeSettingsDialog(wx.Dialog):
         formSizer.Add(self.vesyncPasswordCtrl, flag=wx.EXPAND)
 
         # Translators: Label of the country code field (ISO 3166-1 alpha-2).
-        countryLabel = wx.StaticText(panel, label=_("&Country code (ISO):"))
+        countryLabel = wx.StaticText(panel, label=_("Co&untry code (ISO):"))
         self.vesyncCountryCtrl = wx.TextCtrl(
             panel,
             value=getattr(self.plugin, 'vesync_country_code', 'DE') or 'DE')
@@ -847,7 +861,7 @@ class SmartHomeSettingsDialog(wx.Dialog):
         sizer.Add(formSizer, flag=wx.EXPAND | wx.ALL, border=10)
 
         # Translators: "Test VeSync connection" button.
-        self.vesyncTestBtn = wx.Button(panel, label=_("Test VeSync &connection"))
+        self.vesyncTestBtn = wx.Button(panel, label=_("&Test VeSync connection"))
         # Translators: Accessible name of the VeSync test button in the VeSync
         # tab of the settings.
         self.vesyncTestBtn.SetName(_("Test VeSync connection"))
@@ -905,7 +919,7 @@ class SmartHomeSettingsDialog(wx.Dialog):
 
         # Translators: Label for the optional rated capacity of the hot water
         # tank.
-        capacityLabel = wx.StaticText(panel, label=_("Rated &capacity "
+        capacityLabel = wx.StaticText(panel, label=_("&Rated capacity "
                                                      "(liters, 0 = off):"))
         self.cozytouchCapacityCtrl = wx.TextCtrl(
             panel, value=str(getattr(self.plugin, 'cozytouch_capacity_liters', 0) or 0))
@@ -925,8 +939,8 @@ class SmartHomeSettingsDialog(wx.Dialog):
         sizer.Add(formSizer, flag=wx.EXPAND | wx.ALL, border=10)
 
         # Translators: "Test Cozytouch connection" button.
-        self.cozytouchTestBtn = wx.Button(panel, label=_("Test Cozytouch "
-                                                         "&connection"))
+        self.cozytouchTestBtn = wx.Button(panel, label=_("&Test Cozytouch "
+                                                         "connection"))
         # Translators: Accessible name of the Cozytouch test button in the
         # Cozytouch tab of the settings.
         self.cozytouchTestBtn.SetName(_("Test Cozytouch connection"))
@@ -985,8 +999,8 @@ class SmartHomeSettingsDialog(wx.Dialog):
         sizer.Add(formSizer, flag=wx.EXPAND | wx.ALL, border=10)
 
         # Translators: "Test Petlibro connection" button.
-        self.petlibroTestBtn = wx.Button(panel, label=_("Test Petlibro "
-                                                        "&connection"))
+        self.petlibroTestBtn = wx.Button(panel, label=_("&Test Petlibro "
+                                                        "connection"))
         # Translators: Accessible name of the Petlibro test button.
         self.petlibroTestBtn.SetName(_("Test Petlibro connection"))
         self.petlibroTestBtn.Bind(wx.EVT_BUTTON, self.on_test_petlibro)
@@ -1353,12 +1367,18 @@ class SmartHomeSettingsDialog(wx.Dialog):
         client_id = self.netatmoIdCtrl.GetValue().strip()
         client_secret = self._effective_secret(
             self.netatmoSecretCtrl, getattr(self.plugin, 'netatmo_client_secret', ''))
+        # A second press while the browser is being waited for ends that
+        # wait: the callback server would otherwise hold its port for two
+        # minutes, and a new attempt in that time found it in use.
+        if self._oauth_cancel is not None:
+            self._cancel_oauth()
+            return
         # Read the port on the main thread (wx controls are not thread-safe);
-        # pass it on to the OAuth coroutine in the background thread. Store it
-        # in the plugin immediately so the token about to be saved belongs to
-        # the same port - even if the user later leaves the dialog with Cancel.
+        # pass it on to the OAuth flow in the background thread. Nothing is
+        # written to the plugin here: what the authorisation brings is kept
+        # in the dialog and saved with everything else (see _commit), so a
+        # dialog left with Cancel leaves the plugin as it was.
         redirect_port = self.netatmoPortCtrl.GetValue()
-        self.plugin.netatmo_redirect_port = redirect_port
 
         if not client_id or not client_secret:
             # Translators: Validation error in the Netatmo OAuth2 tab.
@@ -1381,7 +1401,7 @@ class SmartHomeSettingsDialog(wx.Dialog):
         )
         # Translators: "Continue" button in the OAuth2 confirmation dialog.
         # Translators: "Cancel" button in the OAuth2 confirmation dialog.
-        confirm.SetYesNoLabels(_("&Continue"), _("&Cancel"))
+        confirm.SetYesNoLabels(_("C&ontinue"), _("&Cancel"))
         # ESC confirms "Cancel" - protects against accidentally opening the
         # browser.
         try:
@@ -1396,6 +1416,13 @@ class SmartHomeSettingsDialog(wx.Dialog):
             ui.message(_("Netatmo connection cancelled"))
             return
 
+        cancel = threading.Event()
+        self._oauth_cancel = cancel
+        # Translators: Label of the Netatmo connect button while the
+        # authorisation in the browser is being waited for - pressing it
+        # ends the wait.
+        self.netatmoConnectBtn.SetLabel(_("Cancel Netatmo auth&orization"))
+
         def oauth_task():
             try:
                 self._safe_call_after(
@@ -1404,7 +1431,6 @@ class SmartHomeSettingsDialog(wx.Dialog):
                     # OAuth2.
                     _("Opening browser for Netatmo authorization..."),
                 )
-                self._safe_call_after(self._safe_button_disable, self.netatmoConnectBtn)
                 # Translators: Spoken message during the Netatmo authorisation
                 # in the settings.
                 self._safe_call_after(ui.message, _(
@@ -1413,13 +1439,18 @@ class SmartHomeSettingsDialog(wx.Dialog):
                 from .netatmo_api import NetatmoAPI
 
                 api = NetatmoAPI(client_id, client_secret, redirect_port=redirect_port)
-                api.start_oauth_flow(timeout=120)
+                api.start_oauth_flow(timeout=120, cancel_event=cancel)
+                if cancel.is_set() or self._is_destroyed:
+                    return
 
-                # Store the tokens in the plugin
-                tokens = api.get_tokens()
-                self.plugin.netatmo_access_token = tokens['access_token']
-                self.plugin.netatmo_refresh_token = tokens['refresh_token']
-                self.plugin.netatmo_token_expiry = tokens['token_expiry']
+                # Kept in the dialog, with the client ID they were issued
+                # to. Written straight into the plugin they were wiped again
+                # by the save that followed: _commit took a client ID typed
+                # in this dialog for a change of the app registration and
+                # discarded "the old app's" tokens - the ones just granted.
+                # And after a Cancel they stayed in the plugin beside the
+                # old client ID, to be written out by the next save.
+                self._oauth_result = (client_id, api.get_tokens())
 
                 # Translators: Spoken message during the Netatmo authorisation
                 # in the settings.
@@ -1432,6 +1463,15 @@ class SmartHomeSettingsDialog(wx.Dialog):
                 self._safe_call_after(ui.message, _("Netatmo connected"))
 
             except Exception as e:
+                if cancel.is_set():
+                    # Ended on purpose - by the button or by closing the
+                    # dialog. Not a failure, and nothing for the log.
+                    self._safe_call_after(
+                        self._set_status,
+                        # Translators: Announcement when the user cancels the
+                        # OAuth2 flow.
+                        _("Netatmo connection cancelled"), error=False)
+                    return
                 log_failure("Netatmo OAuth failed", e)
                 error_msg = str(e)[:100]
                 self._safe_call_after(
@@ -1444,13 +1484,35 @@ class SmartHomeSettingsDialog(wx.Dialog):
                     # Translators: Speech output on OAuth2 error.
                     _("Netatmo: connection failed – {error}").format(error=error_msg))
             finally:
-                self._safe_call_after(self._safe_button_enable, self.netatmoConnectBtn)
+                self._safe_call_after(self._oauth_finished, cancel)
 
         threading.Thread(target=oauth_task, daemon=True).start()
 
+    def _oauth_finished(self, cancel):
+        """Gives the connect button its label back (wx thread)."""
+        if self._oauth_cancel is cancel:
+            self._oauth_cancel = None
+        try:
+            # Translators: Button starts the OAuth2 flow in the browser.
+            self.netatmoConnectBtn.SetLabel(_("Connect to Netatmo (&OAuth2)"))
+        except RuntimeError:
+            pass
+
     def on_test_netatmo(self, event):
         """Tests the Netatmo connection with the existing tokens."""
-        if not getattr(self.plugin, 'netatmo_access_token', ''):
+        client_id = self.netatmoIdCtrl.GetValue().strip()
+        client_secret = self._effective_secret(
+            self.netatmoSecretCtrl, getattr(self.plugin, 'netatmo_client_secret', ''))
+        # An authorisation granted in this dialog is what gets tested: it is
+        # what a save will store. The running session knows nothing of it
+        # yet - after tokens that had expired it has none at all, and the
+        # test used to answer "not authorised" right after a successful
+        # connect.
+        fresh = self._oauth_result
+        if fresh is not None and fresh[0] != client_id:
+            fresh = None
+
+        if not fresh and not getattr(self.plugin, 'netatmo_access_token', ''):
             # Translators: Validation hint: not yet connected via OAuth2.
             self._set_status(_("Please connect to Netatmo first"), error=True)
             # Translators: Spoken message during the connection test in the
@@ -1458,9 +1520,11 @@ class SmartHomeSettingsDialog(wx.Dialog):
             ui.message(_("Please connect to Netatmo first (OAuth2)"))
             return
 
-        client_id = self.netatmoIdCtrl.GetValue().strip()
-        client_secret = self._effective_secret(
-            self.netatmoSecretCtrl, getattr(self.plugin, 'netatmo_client_secret', ''))
+        def _keep_renewed(tokens):
+            # A renewal during the test rotates the refresh token; the one
+            # held for the save has to follow.
+            if tokens.get('refresh_token'):
+                self._oauth_result = (client_id, tokens)
 
         def test_task():
             try:
@@ -1487,7 +1551,13 @@ class SmartHomeSettingsDialog(wx.Dialog):
                             and client_secret == getattr(
                                 self.plugin, 'netatmo_client_secret', ''))
                 running = self.plugin.netatmo_api
-                if (same_app and running is not None
+                if fresh:
+                    api = NetatmoAPI(client_id, client_secret)
+                    api.set_tokens(fresh[1]['access_token'],
+                                   fresh[1]['refresh_token'],
+                                   fresh[1]['token_expiry'])
+                    api.set_token_update_callback(_keep_renewed)
+                elif (same_app and running is not None
                         and getattr(running, 'client_id', None) == client_id):
                     api = running
                 else:
@@ -1944,9 +2014,20 @@ class SmartHomeSettingsDialog(wx.Dialog):
         changed = set()
         if email != self.plugin.email or password != self.plugin.password:
             changed.add('meross')
+        # An authorisation granted in this dialog, for the client ID that is
+        # being saved. One granted to another ID (typed, connected, changed
+        # back) belongs to no app registration that is stored and is dropped.
+        netatmo_tokens = None
+        if (self._oauth_result is not None
+                and self._oauth_result[0] == netatmo_client_id):
+            netatmo_tokens = self._oauth_result[1]
         if (netatmo_client_id != getattr(self.plugin, 'netatmo_client_id', '')
                 or netatmo_client_secret != getattr(
-                    self.plugin, 'netatmo_client_secret', '')):
+                    self.plugin, 'netatmo_client_secret', '')
+                # New tokens are a change too: the running session holds the
+                # old ones - or none, after an authorisation that expired -
+                # and has to log in again to get them.
+                or netatmo_tokens):
             changed.add('netatmo')
         if (vesync_email != getattr(self.plugin, 'vesync_email', '')
                 or vesync_password != getattr(self.plugin, 'vesync_password', '')
@@ -2007,6 +2088,7 @@ class SmartHomeSettingsDialog(wx.Dialog):
             # Only a new client ID invalidates the stored tokens - see _commit.
             'netatmo_new_app': (netatmo_client_id != getattr(
                 self.plugin, 'netatmo_client_id', '')),
+            'netatmo_tokens': netatmo_tokens,
             'use_vesync': use_vesync,
             'vesync_email': vesync_email,
             'vesync_password': vesync_password,
@@ -2075,6 +2157,7 @@ class SmartHomeSettingsDialog(wx.Dialog):
     def on_cancel(self, event):
         """Cancel: save nothing, and drop a check that is still running."""
         self._cancelled = True
+        self._cancel_oauth()
         self.EndModal(wx.ID_CANCEL)
 
     def _verify_then_commit(self, pending, to_verify):
@@ -2219,6 +2302,17 @@ class SmartHomeSettingsDialog(wx.Dialog):
             self.plugin.netatmo_access_token = ""
             self.plugin.netatmo_refresh_token = ""
             self.plugin.netatmo_token_expiry = 0
+            self.plugin.netatmo_api = None
+        # After the block above, not before it: the tokens of an
+        # authorisation granted in this dialog belong to the client ID
+        # being saved, new or not.
+        if pending['netatmo_tokens']:
+            tokens = pending['netatmo_tokens']
+            self.plugin.netatmo_access_token = tokens['access_token']
+            self.plugin.netatmo_refresh_token = tokens['refresh_token']
+            self.plugin.netatmo_token_expiry = tokens['token_expiry']
+            # The session that is running was built on the old tokens. With
+            # none, the plugin logs in again (see _apply_saved_settings).
             self.plugin.netatmo_api = None
 
         self.plugin.vesync_email = pending['vesync_email']

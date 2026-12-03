@@ -10,6 +10,7 @@ because NVDA only replaces the add-on subfolder on update, not its siblings.
 
 import os
 import json
+import threading
 
 from .platform_utils import platform_of
 
@@ -437,10 +438,17 @@ class DeviceFavorites:
 
 # Singleton instance
 _instance = None
+# Guards the creation of the single instance. The scheduler, the worker
+# threads of the dialogs and the wx thread all ask for it; two of them
+# asking at the same first moment each built one, and what the loser had
+# collected by then was written by nobody.
+_instance_lock = threading.Lock()
 
 def get_favorites():
     """Returns the global favorites instance (singleton)"""
     global _instance
     if _instance is None:
-        _instance = DeviceFavorites()
+        with _instance_lock:
+            if _instance is None:
+                _instance = DeviceFavorites()
     return _instance

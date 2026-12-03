@@ -176,6 +176,7 @@ from .formatting import fmt_decimal, fmt_number
 from .constants import (
     CONFSPEC, BEEP_ERROR, BEEP_SUCCESS, BEEP_LOADING, BEEP_ACTION,
     BEEP_ON, BEEP_OFF, NETATMO_REDIRECT_PORT,
+    FAV_LAYER_SWITCH_WINDOW_DEFAULT,
 )
 
 
@@ -192,6 +193,62 @@ def _safe_log_error(message, exception):
 
 # Config section for this add-on
 config.conf.spec["smartHomeControl"] = CONFSPEC
+
+
+# The settings that are ONE value under ONE key: (attribute of the plugin,
+# key in nvda.ini, default). load_settings, its fallback after a failed load
+# and save_settings all walk this table. They used to be three lists of
+# their own, some fifty lines each, and a new setting had to be added to all
+# three - the one forgotten in the fallback only showed on the day a load
+# failed. Credentials are not in here (credential_store), nor the three
+# values that are stored with a fallback of their own (country code, region,
+# last portions). tools/checks/configtest.py reads this table.
+_PLAIN_SETTINGS = (
+    ("auto_login", "autoLogin", True),
+    ("announce_external_changes", "announceExternalChanges", True),
+    ("notify_faults", "notifyFaults", True),
+    ("notify_fault_unreachable", "notifyFaultUnreachable", True),
+    ("notify_fault_partial", "notifyFaultPartial", True),
+    ("notify_fault_recovered", "notifyFaultRecovered", True),
+    ("start_tab", "startTab", "devices"),
+    ("use_meross", "useMeross", False),
+    ("use_netatmo", "useNetatmo", False),
+    ("use_vesync", "useVesync", False),
+    ("use_cozytouch", "useCozytouch", False),
+    ("use_petlibro", "usePetlibro", False),
+    ("notify_meross_toggle", "notifyMerossToggle", True),
+    ("notify_meross_water", "notifyMerossWater", True),
+    ("notify_netatmo_mode", "notifyNetatmoMode", True),
+    ("notify_netatmo_setpoint", "notifyNetatmoSetpoint", True),
+    ("notify_netatmo_boiler", "notifyNetatmoBoiler", True),
+    ("notify_netatmo_open_window", "notifyNetatmoOpenWindow", True),
+    ("notify_netatmo_anticipation", "notifyNetatmoAnticipation", False),
+    ("notify_vesync_toggle", "notifyVesyncToggle", True),
+    ("notify_vesync_mode", "notifyVesyncMode", True),
+    ("notify_vesync_fan_speed", "notifyVesyncFanSpeed", True),
+    ("notify_vesync_air_quality", "notifyVesyncAirQuality", True),
+    ("notify_vesync_filter", "notifyVesyncFilter", True),
+    ("notify_vesync_cook", "notifyVesyncCook", True),
+    ("notify_cozytouch_mode", "notifyCozytouchMode", True),
+    ("notify_cozytouch_temp", "notifyCozytouchTemp", True),
+    ("notify_cozytouch_boost", "notifyCozytouchBoost", True),
+    ("notify_cozytouch_power", "notifyCozytouchPower", True),
+    ("notify_cozytouch_away", "notifyCozytouchAway", True),
+    ("notify_petlibro_feed_failed", "notifyPetlibroFeedFailed", True),
+    ("notify_petlibro_feed_external", "notifyPetlibroFeedExternal", True),
+    ("notify_petlibro_feed_planned", "notifyPetlibroFeedPlanned", False),
+    ("notify_petlibro_food_low", "notifyPetlibroFoodLow", True),
+    ("notify_petlibro_water_low", "notifyPetlibroWaterLow", True),
+    ("notify_petlibro_maintenance", "notifyPetlibroMaintenance", True),
+    ("notify_petlibro_battery", "notifyPetlibroBattery", True),
+    ("notify_petlibro_connection", "notifyPetlibroConnection", True),
+    ("notify_petlibro_settings", "notifyPetlibroSettings", True),
+    ("netatmo_token_expiry", "netatmoTokenExpiry", 0),
+    ("netatmo_redirect_port", "netatmoRedirectPort", NETATMO_REDIRECT_PORT),
+    ("vesync_filter_threshold", "vesyncFilterThreshold", 15),
+    ("fav_layer_switch_window", "favLayerSwitchWindow", FAV_LAYER_SWITCH_WINDOW_DEFAULT),
+    ("cozytouch_capacity_liters", "cozytouchCapacityLiters", 0),
+)
 
 
 class _AddonSettings:
@@ -452,6 +509,7 @@ class GlobalPlugin(_CredentialsMixin, _SchedulerMixin, _ChangeDetectionMixin,
 
         # Load the settings
         self.load_settings()
+        self._create_menu()
         
         # Auto login if enabled
         if self.auto_login and self._platforms_to_login():
@@ -462,6 +520,11 @@ class GlobalPlugin(_CredentialsMixin, _SchedulerMixin, _ChangeDetectionMixin,
     def terminate(self):
         """Cleanup when NVDA exits"""
         log.info("Smart Home Control: add-on is shutting down")
+        self._remove_menu()
+        # Dialogs still open belong to a plugin that is about to be gone:
+        # after NVDA+Ctrl+F3 the device menu stood there with sessions that
+        # were logged out underneath it.
+        self._close_own_windows()
         # Tear down a still active favorites layer, otherwise the capture
         # function stays installed in inputCore beyond the add-on's end (for
         # instance when the add-on is restarted).
@@ -522,6 +585,184 @@ class GlobalPlugin(_CredentialsMixin, _SchedulerMixin, _ChangeDetectionMixin,
 
     # Seconds terminate() waits for the platforms to log out.
     _LOGOUT_WAIT = 3.0
+
+    def _create_menu(self):
+        """Adds "Smart Home Control" to NVDA's Tools menu.
+
+        The settings have no default gesture, and the device menu's own one
+        can be taken by something else: without a menu entry the only way
+        into the settings was to know that. Never fatal - a NVDA without
+        this menu (or the checks, which have none) just goes without.
+        """
+        self._menu_item = None
+        self._tools_menu = None
+        self._menu_entries = ()
+        # (window, handler, menu item) of every binding - see _remove_menu.
+        self._menu_handlers = []
+        try:
+            tray = gui.mainFrame.sysTrayIcon
+            tools = tray.toolsMenu
+            menu = wx.Menu()
+            # Translators: Entry in NVDA's Tools menu, submenu "Smart Home
+            # Control": opens the device menu. & marks the accelerator.
+            devices_label = _("&Devices...")
+            devices = menu.Append(
+                wx.ID_ANY, devices_label,
+                # Translators: Description of the script in the NVDA input
+                # gestures dialog.
+                _("Opens the Smart Home Control menu"))
+            # Translators: Entry in NVDA's Tools menu, submenu "Smart Home
+            # Control": opens the settings. & marks the accelerator.
+            settings_label = _("&Settings...")
+            settings = menu.Append(
+                wx.ID_ANY, settings_label,
+                # Translators: Description of the script in the NVDA input
+                # gestures dialog.
+                _("Opens the Smart Home settings"))
+            # The dialogs open inside the handler, not after it. NVDA does
+            # the same for its own entries (Exit, the settings): the menu's
+            # prePopup is still in force then, and its postPopup runs after
+            # the dialog has closed. Opened with wx.CallAfter, the dialog
+            # came up after NVDA had already handed the focus back to the
+            # application - and Escape then left the focus on the destroyed
+            # tree (nvda.log of 2026-11-12, 23:14:36: no focus change after
+            # Escape, while the same dialog opened with the gesture returned
+            # to the application within 250 ms).
+            def on_devices(evt):
+                self._open_smart_menu(from_menu=True)
+
+            def on_settings(evt):
+                self._show_settings()
+
+            # Kept so _remove_menu can unbind them: the tray outlives the
+            # plugin, and a handler left bound to it held the old plugin -
+            # devices, sessions and all - in memory after every
+            # NVDA+Ctrl+F3.
+            for handler, item in ((on_devices, devices),
+                                  (on_settings, settings)):
+                tray.Bind(wx.EVT_MENU, handler, item)
+                self._menu_handlers.append((tray, handler, item))
+            self._menu_entries = (
+                (devices, devices_label, 'openSmartMenu'),
+                (settings, settings_label, 'openSettings'),
+            )
+            # The gestures can be reassigned while NVDA runs, so the labels
+            # are written again each time the submenu opens.
+            menu.Bind(wx.EVT_MENU_OPEN, self._label_menu_entries)
+            wx.CallAfter(self._label_menu_entries)
+            # Translators: Category name in the NVDA input gestures dialog.
+            # Brand name, do not translate.
+            self._menu_item = tools.AppendSubMenu(menu, _("Smart Home Control"))
+            self._tools_menu = tools
+        except Exception as e:
+            log.debug(f"Menu entry not created: {type(e).__name__}: {e}")
+
+    def _assigned_gestures(self, script_names):
+        """{script name: "NVDA+Shift+H, ..."} as assigned right now.
+
+        Asked from NVDA rather than read from the decorators: a gesture can
+        be removed, replaced or added in the input gestures dialog, and the
+        settings have none until one is assigned there. Keyboard gestures
+        if there are any, otherwise whatever else is assigned (a key of the
+        braille display).
+        """
+        module = type(self).__module__
+        found = {}
+        for scripts in inputCore.manager.getAllGestureMappings().values():
+            for info in scripts.values():
+                name = getattr(info, 'scriptName', None)
+                if (name not in script_names
+                        or getattr(info, 'moduleName', None) != module):
+                    continue
+                keyboard, other = [], []
+                for identifier in getattr(info, 'gestures', ()):
+                    try:
+                        text = inputCore.getDisplayTextForGestureIdentifier(
+                            identifier)[1]
+                    except Exception:
+                        continue
+                    target = (keyboard if identifier.lower().startswith('kb')
+                              else other)
+                    if text and text not in target:
+                        target.append(text)
+                if keyboard or other:
+                    found[name] = ", ".join(keyboard or other)
+        return found
+
+    def _label_menu_entries(self, evt=None):
+        """Writes the assigned gesture behind each entry of the submenu.
+
+        In brackets inside the label: that is read out with the entry, in
+        speech and on the braille display.
+        """
+        if evt is not None:
+            evt.Skip()
+        entries = getattr(self, '_menu_entries', ())
+        if not entries or getattr(self, '_menu_item', None) is None:
+            return
+        try:
+            gestures = self._assigned_gestures(
+                [entry[2] for entry in entries])
+            for item, label, script in entries:
+                keys = gestures.get(script)
+                text = label
+                if keys:
+                    # "&" would mark an accelerator letter.
+                    text = "{} ({})".format(label, keys.replace("&", "&&"))
+                if item.GetItemLabel() != text:
+                    item.SetItemLabel(text)
+        except Exception as e:
+            log.debug(f"Gestures not shown in the menu: "
+                      f"{type(e).__name__}: {e}")
+
+    def _remove_menu(self):
+        """Takes the entry out of the Tools menu again."""
+        item = getattr(self, '_menu_item', None)
+        tools = getattr(self, '_tools_menu', None)
+        handlers = getattr(self, '_menu_handlers', None) or []
+        self._menu_item = None
+        self._menu_entries = ()
+        self._menu_handlers = []
+        for window, handler, source in handlers:
+            try:
+                window.Unbind(wx.EVT_MENU, source=source, handler=handler)
+            except Exception as e:
+                log.debug(f"Menu handler not unbound: {type(e).__name__}: {e}")
+        if item is None or tools is None:
+            return
+        try:
+            tools.Remove(item)
+        except Exception as e:
+            log.debug(f"Menu entry not removed: {type(e).__name__}: {e}")
+
+    def _close_own_windows(self):
+        """Closes the dialogs of this add-on that are still open.
+
+        Children first: a settings dialog opened from the device menu sits
+        on top of it. Recognised by the module their class comes from, so
+        nothing of NVDA or another add-on is touched.
+        """
+        try:
+            prefix = __name__ + "."
+            own = [w for w in wx.GetTopLevelWindows()
+                   if type(w).__module__.startswith(prefix)]
+        except Exception as e:
+            log.debug(f"Open dialogs not determined: {e}")
+            return
+
+        def depth(window):
+            levels = 0
+            parent = window.GetParent()
+            while parent is not None:
+                levels += 1
+                parent = parent.GetParent()
+            return levels
+
+        for window in sorted(own, key=depth, reverse=True):
+            try:
+                window.Close()
+            except Exception as e:
+                log.debug(f"Could not close {type(window).__name__}: {e}")
     
     def load_settings(self):
         """Load the settings from the NVDA config"""
@@ -573,34 +814,12 @@ class GlobalPlugin(_CredentialsMixin, _SchedulerMixin, _ChangeDetectionMixin,
             # property. set_encrypted_password() checks the format cleanly (no
             # blind prefix heuristic).
             self.set_encrypted_password(secrets.get("password", ""))
+
+            # Everything that is one value under one key (see
+            # _PLAIN_SETTINGS).
+            for attr, key, default in _PLAIN_SETTINGS:
+                setattr(self, attr, conf.get(key, default))
             
-            self.auto_login = conf.get("autoLogin", True)
-            self.announce_external_changes = conf.get("announceExternalChanges", True)
-            self.notify_faults = conf.get("notifyFaults", True)
-            self.notify_fault_unreachable = conf.get("notifyFaultUnreachable", True)
-            self.notify_fault_partial = conf.get("notifyFaultPartial", True)
-            self.notify_fault_recovered = conf.get("notifyFaultRecovered", True)
-            self.start_tab = conf.get("startTab", "devices")
-
-            # Platform flags
-            self.use_meross = conf.get("useMeross", False)
-            self.use_netatmo = conf.get("useNetatmo", False)
-            self.use_vesync = conf.get("useVesync", False)
-
-            # Fine-grained notification settings ("Notifications" tab)
-            self.notify_meross_toggle = conf.get("notifyMerossToggle", True)
-            self.notify_meross_water = conf.get("notifyMerossWater", True)
-            self.notify_netatmo_mode = conf.get("notifyNetatmoMode", True)
-            self.notify_netatmo_setpoint = conf.get("notifyNetatmoSetpoint", True)
-            self.notify_netatmo_boiler = conf.get("notifyNetatmoBoiler", True)
-            self.notify_netatmo_open_window = conf.get("notifyNetatmoOpenWindow", True)
-            self.notify_netatmo_anticipation = conf.get("notifyNetatmoAnticipation", False)
-            self.notify_vesync_toggle = conf.get("notifyVesyncToggle", True)
-            self.notify_vesync_mode = conf.get("notifyVesyncMode", True)
-            self.notify_vesync_fan_speed = conf.get("notifyVesyncFanSpeed", True)
-            self.notify_vesync_air_quality = conf.get("notifyVesyncAirQuality", True)
-            self.notify_vesync_filter = conf.get("notifyVesyncFilter", True)
-            self.notify_vesync_cook = conf.get("notifyVesyncCook", True)
             
             # Netatmo credentials (all secrets encrypted)
             raw_client_id = secrets.get("netatmoClientId", "")
@@ -613,8 +832,6 @@ class GlobalPlugin(_CredentialsMixin, _SchedulerMixin, _ChangeDetectionMixin,
 
             self.netatmo_access_token = _secret("netatmoAccessToken")
             self.netatmo_refresh_token = _secret("netatmoRefreshToken")
-            self.netatmo_token_expiry = conf.get("netatmoTokenExpiry", 0)
-            self.netatmo_redirect_port = conf.get("netatmoRedirectPort", NETATMO_REDIRECT_PORT)
 
             # VeSync credentials (password and token encrypted)
             self.vesync_email = _maybe_secret("vesyncEmail")
@@ -623,38 +840,17 @@ class GlobalPlugin(_CredentialsMixin, _SchedulerMixin, _ChangeDetectionMixin,
             self.vesync_token = _secret("vesyncToken")
             self.vesync_account_id = _secret("vesyncAccountId")
             self.vesync_region = conf.get("vesyncRegion", "")
-            self.vesync_filter_threshold = conf.get("vesyncFilterThreshold", 15)
-            from .constants import FAV_LAYER_SWITCH_WINDOW_DEFAULT
-            self.fav_layer_switch_window = conf.get(
-                "favLayerSwitchWindow", FAV_LAYER_SWITCH_WINDOW_DEFAULT)
 
             # Cozytouch credentials (password and token encrypted)
-            self.use_cozytouch = conf.get("useCozytouch", False)
             self.cozytouch_email = _maybe_secret("cozytouchEmail")
             self.set_encrypted_cozytouch_password(secrets.get("cozytouchPassword", ""))
             self.cozytouch_token = _secret("cozytouchToken")
-            self.cozytouch_capacity_liters = conf.get("cozytouchCapacityLiters", 0)
-            self.notify_cozytouch_mode = conf.get("notifyCozytouchMode", True)
-            self.notify_cozytouch_temp = conf.get("notifyCozytouchTemp", True)
-            self.notify_cozytouch_boost = conf.get("notifyCozytouchBoost", True)
-            self.notify_cozytouch_power = conf.get("notifyCozytouchPower", True)
-            self.notify_cozytouch_away = conf.get("notifyCozytouchAway", True)
 
             # Petlibro credentials (password and token encrypted)
-            self.use_petlibro = conf.get("usePetlibro", False)
             self.petlibro_email = _maybe_secret("petlibroEmail")
             self.set_encrypted_petlibro_password(secrets.get("petlibroPassword", ""))
             self.petlibro_token = _secret("petlibroToken")
             self.petlibro_last_portions = conf.get("petlibroLastPortions", 1)
-            self.notify_petlibro_feed_failed = conf.get("notifyPetlibroFeedFailed", True)
-            self.notify_petlibro_feed_external = conf.get("notifyPetlibroFeedExternal", True)
-            self.notify_petlibro_feed_planned = conf.get("notifyPetlibroFeedPlanned", False)
-            self.notify_petlibro_food_low = conf.get("notifyPetlibroFoodLow", True)
-            self.notify_petlibro_water_low = conf.get("notifyPetlibroWaterLow", True)
-            self.notify_petlibro_maintenance = conf.get("notifyPetlibroMaintenance", True)
-            self.notify_petlibro_battery = conf.get("notifyPetlibroBattery", True)
-            self.notify_petlibro_connection = conf.get("notifyPetlibroConnection", True)
-            self.notify_petlibro_settings = conf.get("notifyPetlibroSettings", True)
 
             if self._unreadable_secrets:
                 # Names only, never values. The list is what tells a reader
@@ -674,69 +870,25 @@ class GlobalPlugin(_CredentialsMixin, _SchedulerMixin, _ChangeDetectionMixin,
             self._unreadable_secrets = set(credential_store.SECRET_KEYS)
             self.email = ""
             self._encrypted_password = ""
-            self.auto_login = True
-            self.announce_external_changes = True
-            self.notify_faults = True
-            self.notify_fault_unreachable = True
-            self.notify_fault_partial = True
-            self.notify_fault_recovered = True
-            self.start_tab = "devices"
-            self.use_meross = False
-            self.use_netatmo = False
-            self.use_vesync = False
-            # Defaults for the notification settings
-            self.notify_meross_toggle = True
-            self.notify_meross_water = True
-            self.notify_netatmo_mode = True
-            self.notify_netatmo_setpoint = True
-            self.notify_netatmo_boiler = True
-            self.notify_netatmo_open_window = True
-            self.notify_netatmo_anticipation = False
-            self.notify_vesync_toggle = True
-            self.notify_vesync_mode = True
-            self.notify_vesync_fan_speed = True
-            self.notify_vesync_air_quality = True
-            self.notify_vesync_filter = True
-            self.notify_vesync_cook = True
+            for attr, _key, default in _PLAIN_SETTINGS:
+                setattr(self, attr, default)
             self.netatmo_client_id = ""
             self.netatmo_client_secret = ""
             self.netatmo_access_token = ""
             self.netatmo_refresh_token = ""
-            self.netatmo_token_expiry = 0
-            self.netatmo_redirect_port = NETATMO_REDIRECT_PORT
             self.vesync_email = ""
             self._encrypted_vesync_password = ""
             self.vesync_country_code = "DE"
             self.vesync_token = ""
             self.vesync_account_id = ""
             self.vesync_region = ""
-            self.vesync_filter_threshold = 15
-            from .constants import FAV_LAYER_SWITCH_WINDOW_DEFAULT
-            self.fav_layer_switch_window = FAV_LAYER_SWITCH_WINDOW_DEFAULT
-            self.use_cozytouch = False
             self.cozytouch_email = ""
             self._encrypted_cozytouch_password = ""
             self.cozytouch_token = ""
-            self.cozytouch_capacity_liters = 0
-            self.notify_cozytouch_mode = True
-            self.notify_cozytouch_temp = True
-            self.notify_cozytouch_boost = True
-            self.notify_cozytouch_power = True
-            self.notify_cozytouch_away = True
-            self.use_petlibro = False
             self.petlibro_email = ""
             self._encrypted_petlibro_password = ""
             self.petlibro_token = ""
             self.petlibro_last_portions = 1
-            self.notify_petlibro_feed_failed = True
-            self.notify_petlibro_feed_external = True
-            self.notify_petlibro_feed_planned = False
-            self.notify_petlibro_food_low = True
-            self.notify_petlibro_water_low = True
-            self.notify_petlibro_maintenance = True
-            self.notify_petlibro_battery = True
-            self.notify_petlibro_connection = True
-            self.notify_petlibro_settings = True
 
     def save_settings(self, flush=False):
         """Save the settings to the NVDA config (passwords encrypted with DPAPI)
@@ -820,42 +972,16 @@ class GlobalPlugin(_CredentialsMixin, _SchedulerMixin, _ChangeDetectionMixin,
             
             # Password (already encrypted in memory - store directly)
             secrets["password"] = self._encrypted_password if self._encrypted_password else ""
+
+            for attr, key, default in _PLAIN_SETTINGS:
+                conf[key] = getattr(self, attr, default)
             
-            conf["autoLogin"] = self.auto_login
-            conf["announceExternalChanges"] = self.announce_external_changes
-            conf["notifyFaults"] = self.notify_faults
-            conf["notifyFaultUnreachable"] = self.notify_fault_unreachable
-            conf["notifyFaultPartial"] = self.notify_fault_partial
-            conf["notifyFaultRecovered"] = self.notify_fault_recovered
-            conf["startTab"] = getattr(self, 'start_tab', 'devices')
-
-            # Platform flags
-            conf["useMeross"] = self.use_meross
-            conf["useNetatmo"] = self.use_netatmo
-            conf["useVesync"] = self.use_vesync
-
-            # Fine-grained notification settings
-            conf["notifyMerossToggle"] = self.notify_meross_toggle
-            conf["notifyMerossWater"] = self.notify_meross_water
-            conf["notifyNetatmoMode"] = self.notify_netatmo_mode
-            conf["notifyNetatmoSetpoint"] = self.notify_netatmo_setpoint
-            conf["notifyNetatmoBoiler"] = self.notify_netatmo_boiler
-            conf["notifyNetatmoOpenWindow"] = self.notify_netatmo_open_window
-            conf["notifyNetatmoAnticipation"] = self.notify_netatmo_anticipation
-            conf["notifyVesyncToggle"] = self.notify_vesync_toggle
-            conf["notifyVesyncMode"] = self.notify_vesync_mode
-            conf["notifyVesyncFanSpeed"] = self.notify_vesync_fan_speed
-            conf["notifyVesyncAirQuality"] = self.notify_vesync_air_quality
-            conf["notifyVesyncFilter"] = self.notify_vesync_filter
-            conf["notifyVesyncCook"] = self.notify_vesync_cook
             
             # Netatmo credentials (all IDs/secrets/tokens encrypted)
             secrets["netatmoClientId"] = self._encrypted("netatmoClientId", self.netatmo_client_id, stored)
             secrets["netatmoClientSecret"] = self._encrypted("netatmoClientSecret", self.netatmo_client_secret, stored)
             secrets["netatmoAccessToken"] = self._encrypted("netatmoAccessToken", self.netatmo_access_token, stored)
             secrets["netatmoRefreshToken"] = self._encrypted("netatmoRefreshToken", self.netatmo_refresh_token, stored)
-            conf["netatmoTokenExpiry"] = self.netatmo_token_expiry
-            conf["netatmoRedirectPort"] = self.netatmo_redirect_port
 
             # VeSync credentials (password and token encrypted)
             secrets["vesyncEmail"] = self._encrypted("vesyncEmail", self.vesync_email, stored)
@@ -864,31 +990,17 @@ class GlobalPlugin(_CredentialsMixin, _SchedulerMixin, _ChangeDetectionMixin,
             secrets["vesyncToken"] = self._encrypted("vesyncToken", self.vesync_token, stored)
             secrets["vesyncAccountId"] = self._encrypted("vesyncAccountId", self.vesync_account_id, stored)
             conf["vesyncRegion"] = self.vesync_region or ""
-            conf["vesyncFilterThreshold"] = self.vesync_filter_threshold
-            conf["favLayerSwitchWindow"] = self.fav_layer_switch_window
 
             # Cozytouch credentials (password and token encrypted)
-            conf["useCozytouch"] = self.use_cozytouch
             secrets["cozytouchEmail"] = self._encrypted("cozytouchEmail", self.cozytouch_email, stored)
             secrets["cozytouchPassword"] = self._encrypted_cozytouch_password if self._encrypted_cozytouch_password else ""
             secrets["cozytouchToken"] = self._encrypted("cozytouchToken", self.cozytouch_token, stored)
-            conf["cozytouchCapacityLiters"] = self.cozytouch_capacity_liters
 
             # Petlibro credentials (password and token encrypted)
-            conf["usePetlibro"] = self.use_petlibro
             secrets["petlibroEmail"] = self._encrypted("petlibroEmail", self.petlibro_email, stored)
             secrets["petlibroPassword"] = self._encrypted_petlibro_password if self._encrypted_petlibro_password else ""
             secrets["petlibroToken"] = self._encrypted("petlibroToken", self.petlibro_token, stored)
             conf["petlibroLastPortions"] = int(self.petlibro_last_portions or 1)
-            conf["notifyPetlibroFeedFailed"] = self.notify_petlibro_feed_failed
-            conf["notifyPetlibroFeedExternal"] = self.notify_petlibro_feed_external
-            conf["notifyPetlibroFeedPlanned"] = self.notify_petlibro_feed_planned
-            conf["notifyPetlibroFoodLow"] = self.notify_petlibro_food_low
-            conf["notifyPetlibroWaterLow"] = self.notify_petlibro_water_low
-            conf["notifyPetlibroMaintenance"] = self.notify_petlibro_maintenance
-            conf["notifyPetlibroBattery"] = self.notify_petlibro_battery
-            conf["notifyPetlibroConnection"] = self.notify_petlibro_connection
-            conf["notifyPetlibroSettings"] = self.notify_petlibro_settings
             # A secret this machine could not decrypt is dropped from the
             # dictionary rather than written: credential_store.save leaves a
             # key it is not given exactly as it stands. Writing the empty
@@ -923,11 +1035,6 @@ class GlobalPlugin(_CredentialsMixin, _SchedulerMixin, _ChangeDetectionMixin,
             elif not credential_store.save(conf, secrets):
                 log.error("Credentials were NOT written - the stored file "
                           "keeps its previous contents")
-            conf["notifyCozytouchMode"] = self.notify_cozytouch_mode
-            conf["notifyCozytouchTemp"] = self.notify_cozytouch_temp
-            conf["notifyCozytouchBoost"] = self.notify_cozytouch_boost
-            conf["notifyCozytouchPower"] = self.notify_cozytouch_power
-            conf["notifyCozytouchAway"] = self.notify_cozytouch_away
 
             # Flush atomically to disk when the settings dialog was confirmed
             # - a crash with restartUnsafely (see the Vocalizer/WASAPI crash)
@@ -1207,7 +1314,12 @@ class GlobalPlugin(_CredentialsMixin, _SchedulerMixin, _ChangeDetectionMixin,
 
             with self._devices_lock:
                 have_devices = bool(self.devices)
-            if have_devices:
+            # A login that succeeded counts, whether the account holds
+            # devices or not. Tied to the devices, an empty account stayed
+            # "not logged in": the menu shortcut opened the settings every
+            # time, every save logged in to every platform again, and no
+            # scheduler ran to pick a device up later.
+            if have_devices or results:
                 self.is_logged_in = True
                 self._last_refresh_time = time.time()
                 self._start_background_refresh()
@@ -1633,6 +1745,17 @@ class GlobalPlugin(_CredentialsMixin, _SchedulerMixin, _ChangeDetectionMixin,
     )
     def script_openSmartMenu(self, gesture):
         """Opens the main menu with the device controls"""
+        self._open_smart_menu()
+
+    def _open_smart_menu(self, from_menu=False):
+        """Opens the device menu - from the gesture or NVDA's Tools menu.
+
+        ``from_menu``: the dialog opens at once instead of after the current
+        event - see _create_menu for why the menu needs that. A gesture
+        keeps the wx.CallAfter: its script has to return before a modal
+        dialog starts.
+        """
+        show = (lambda func: func()) if from_menu else wx.CallAfter
         
         if self.is_loading:
             # Translators: Spoken when the device menu is opened while the
@@ -1645,11 +1768,11 @@ class GlobalPlugin(_CredentialsMixin, _SchedulerMixin, _ChangeDetectionMixin,
             # Translators: Spoken when the device menu is opened while no
             # platform is signed in - the settings open instead.
             ui.message(_("Not logged in – opening settings"))
-            wx.CallAfter(self._show_settings)
+            show(self._show_settings)
             return
         
         # Open the device dialog
-        wx.CallAfter(self._show_device_dialog)
+        show(self._show_device_dialog)
     
     def _show_device_dialog(self):
         """Shows the device control dialog.
@@ -1747,7 +1870,7 @@ class GlobalPlugin(_CredentialsMixin, _SchedulerMixin, _ChangeDetectionMixin,
                 and self.netatmo_client_id and not self.netatmo_refresh_token):
             # Translators: Note after new Netatmo client data: the OAuth2
             # authorisation in the browser has to be granted again.
-            ui.message(_("Netatmo: authorise again with the Connect button in "
+            ui.message(_("Netatmo: authorize again with the Connect button in "
                          "the settings"))
         if self.is_logged_in:
             platforms = [p for p in PLATFORMS if self._platform_enabled(p)
@@ -2018,10 +2141,26 @@ class GlobalPlugin(_CredentialsMixin, _SchedulerMixin, _ChangeDetectionMixin,
             ui.message(_("No favorites yet – add them in the devices tab with "
                          "Ctrl+B"))
             return
+        # _captureFunc is NVDA's one slot for a layer (private, hence the
+        # getattr). Another add-on's layer standing in it - it let this
+        # gesture through - would be thrown out by writing over it, with its
+        # own state left open. It keeps the slot.
+        manager = inputCore.manager
+        current = getattr(manager, '_captureFunc', None)
+        if current is not None and current != self._fav_layer_capture:
+            _beep(BEEP_ERROR)
+            # Translators: Spoken when the favorites layer cannot open
+            # because another add-on's key layer is still waiting for a key.
+            ui.message(_("Another key layer is still active"))
+            return
+        if getattr(self, '_fav_layer_active', False):
+            # Opened twice in a row: start over instead of leaving the first
+            # idle timer running beside the new one.
+            self._fav_layer_exit()
         self._fav_layer_active = True
         # last chosen digit; pressing it again switches
         self._fav_layer_last_digit = None
-        inputCore.manager._captureFunc = self._fav_layer_capture
+        manager._captureFunc = self._fav_layer_capture
         self._fav_layer_watchdog = wx.CallLater(
             self._FAV_LAYER_IDLE_MS, self._fav_layer_idle_timeout)
         _beep(BEEP_ACTION)
@@ -2035,7 +2174,7 @@ class GlobalPlugin(_CredentialsMixin, _SchedulerMixin, _ChangeDetectionMixin,
     def _fav_layer_exit(self):
         """Leaves the layer and tears down capture function and timer."""
         self._fav_layer_active = False
-        if inputCore.manager._captureFunc == self._fav_layer_capture:
+        if getattr(inputCore.manager, '_captureFunc', None) == self._fav_layer_capture:
             inputCore.manager._captureFunc = None
         self._fav_layer_last_digit = None
         # getattr: terminate() also calls this if the layer was never open
@@ -2690,6 +2829,12 @@ class GlobalPlugin(_CredentialsMixin, _SchedulerMixin, _ChangeDetectionMixin,
                 if meross_devs:
                     log.debug(f"Updating the status of {len(meross_devs)} Meross devices...")
                     self.api.update_device_status(meross_devs)
+                    # Devices that came online since the sign-in take the
+                    # place of their offline stand-ins - in this list too,
+                    # the new device list is built from it further down.
+                    report = getattr(self.api, 'last_update_report', None) or {}
+                    meross_devs = self._swap_revived_meross(
+                        report.get('revived'), meross_devs) or meross_devs
                 else:
                     log.debug("No Meross devices present - running a discovery...")
                     meross_devs = self.api.get_devices()

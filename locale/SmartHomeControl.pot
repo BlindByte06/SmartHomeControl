@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: SmartHomeControl\n"
 "Report-Msgid-Bugs-To: blindbyte06@gmail.com\n"
-"POT-Creation-Date: 2026-10-29 09:45+0000\n"
+"POT-Creation-Date: 2026-12-03 15:43+0000\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -52,12 +52,12 @@ msgstr ""
 
 #. Translators: Relative age of the last refresh (Ctrl+T). {sec} = seconds
 #. since the last update.
-#: device_dialog.py:1461
+#: device_dialog.py:1492
 msgid " – last updated {sec} seconds ago"
 msgstr ""
 
 #. Translators: Master switch in the notifications tab.
-#: settings_panel.py:1029
+#: settings_panel.py:1043
 msgid ""
 "&Announce external changes at all (Alexa, the manufacturer app, a switch on "
 "the device)"
@@ -66,8 +66,7 @@ msgstr ""
 #. Translators: Cancel button of a Petlibro safety question.
 #: dialog_petlibro.py:160 dialog_petlibro.py:1535 dialog_vesync.py:302
 #: dialog_vesync.py:633 dialog_vesync.py:695 dialog_vesync.py:326
-#: dialog_vesync.py:518 dialog_vesync.py:522 settings_panel.py:339
-#: settings_panel.py:1384
+#: dialog_vesync.py:518 dialog_vesync.py:522 settings_panel.py:1404
 msgid "&Cancel"
 msgstr ""
 
@@ -76,25 +75,9 @@ msgstr ""
 msgid "&Change..."
 msgstr ""
 
-#. Translators: Button for closing the device dialog.
-#: device_dialog.py:333
-msgid "&Close (Esc)"
-msgstr ""
-
-#. Translators: "Continue" button in the OAuth2 confirmation dialog.
-#. Translators: "Cancel" button in the OAuth2 confirmation dialog.
-#: settings_panel.py:1384
-msgid "&Continue"
-msgstr ""
-
-#. Translators: Label of the country code field (ISO 3166-1 alpha-2).
-#: settings_panel.py:811
-msgid "&Country code (ISO):"
-msgstr ""
-
 #. Translators: Tab name "Cozytouch". Brand name, do not translate; the
 #. parenthesis marks the platform as experimental.
-#: settings_panel.py:307
+#: settings_panel.py:321
 msgid "&Cozytouch (experimental)"
 msgstr ""
 
@@ -119,18 +102,19 @@ msgstr ""
 msgid "&Device:"
 msgstr ""
 
+#. Translators: Entry in NVDA's Tools menu, submenu "Smart Home Control":
+#. opens the device menu. & marks the accelerator.
+#: __init__.py:608
+msgid "&Devices..."
+msgstr ""
+
 #. Translators: Label above the device tree.
-#: device_dialog.py:190
+#: device_dialog.py:192
 msgid "&Devices:"
 msgstr ""
 
-#. Translators: Label of the list of drinks in the drinks dialog.
-#: dialog_petlibro.py:1728
-msgid "&Drinks:"
-msgstr ""
-
 #. Translators: Label of the email input field (Meross).
-#: settings_panel.py:635
+#: settings_panel.py:649
 msgid "&Email:"
 msgstr ""
 
@@ -141,8 +125,14 @@ msgstr ""
 
 #. Translators: Button that opens the settings for another attempt.
 #. Translators: Button that dismisses the failed login without a new attempt.
-#: settings_panel.py:2381
+#: settings_panel.py:2475
 msgid "&Enter again"
+msgstr ""
+
+#. Translators: Label of the input field for how long a favorites layer digit
+#. may still be pressed a second time to switch.
+#: settings_panel.py:487
+msgid "&Favorites layer: switching press valid for (seconds):"
 msgstr ""
 
 #. Translators: Button for applying the filters.
@@ -152,23 +142,23 @@ msgstr ""
 
 #. Translators: Label of the input field for the filter warning threshold in
 #. percent.
-#: settings_panel.py:829
+#: settings_panel.py:843
 msgid "&Filter warning threshold (%):"
 msgstr ""
 
 #. Translators: Label for the filter selection in the device overview.
-#: device_dialog.py:139
+#: device_dialog.py:141
 msgid "&Filter:"
 msgstr ""
 
 #. Translators: Tab name "General" (& marks the accelerator).
-#: settings_panel.py:282
+#: settings_panel.py:296
 msgid "&General"
 msgstr ""
 
 #. Translators: Button opens the history of all switch actions and sensor
 #. values.
-#: device_dialog.py:302
+#: device_dialog.py:300
 msgid "&History (Ctrl+H)"
 msgstr ""
 
@@ -179,12 +169,12 @@ msgstr ""
 
 #. Translators: Button that opens the settings for another attempt.
 #. Translators: Button that dismisses the failed login without a new attempt.
-#: settings_panel.py:2381
+#: settings_panel.py:2475
 msgid "&Later"
 msgstr ""
 
 #. Translators: Checkbox for enabling automatic login at NVDA start.
-#: settings_panel.py:443
+#: settings_panel.py:457
 msgid "&Log in automatically when NVDA starts"
 msgstr ""
 
@@ -194,7 +184,7 @@ msgid "&Meals:"
 msgstr ""
 
 #. Translators: Tab name "Meross" (brand name, & marks the accelerator).
-#: settings_panel.py:288
+#: settings_panel.py:302
 msgid "&Meross"
 msgstr ""
 
@@ -204,7 +194,7 @@ msgid "&Name (optional):"
 msgstr ""
 
 #. Translators: Tab name "Netatmo".
-#: settings_panel.py:294
+#: settings_panel.py:308
 msgid "&Netatmo"
 msgstr ""
 
@@ -218,31 +208,15 @@ msgstr ""
 msgid "&Next"
 msgstr ""
 
-#. Translators: Tab name "Notifications".
-#: settings_panel.py:320
-msgid "&Notifications"
-msgstr ""
-
-#. Translators: Label of the password input field (Meross).
-#: settings_panel.py:645
-msgid "&Password:"
-msgstr ""
-
-#. Translators: Label of the period filter in the history. & marks the
-#. accelerator.
-#: dialog_history.py:176
-msgid "&Period:"
-msgstr ""
-
 #. Translators: Tab name "Petlibro". Brand name, do not translate; the
 #. parenthesis marks the platform as experimental.
-#: settings_panel.py:314
+#: settings_panel.py:328
 msgid "&Petlibro (experimental)"
 msgstr ""
 
 #. Translators: Button opens the list of platform faults and the devices that
 #. did not answer.
-#: device_dialog.py:314
+#: device_dialog.py:312
 msgid "&Platform status (Ctrl+P)"
 msgstr ""
 
@@ -258,9 +232,14 @@ msgstr ""
 msgid "&Portions (1 to {max}):"
 msgstr ""
 
+#. Translators: Label for the optional rated capacity of the hot water tank.
+#: settings_panel.py:922
+msgid "&Rated capacity (liters, 0 = off):"
+msgstr ""
+
 #. Translators: Button that refreshes the device list. & marks the
 #. accelerator, F5 does the same.
-#: device_dialog.py:3794 device_dialog.py:293 dialog_platform_status.py:127
+#: device_dialog.py:3897 device_dialog.py:291 dialog_platform_status.py:127
 msgid "&Refresh (F5)"
 msgstr ""
 
@@ -270,8 +249,14 @@ msgid "&Reset"
 msgstr ""
 
 #. Translators: "Save" button in the settings dialog.
-#: settings_panel.py:333
+#: settings_panel.py:347
 msgid "&Save"
+msgstr ""
+
+#. Translators: Entry in NVDA's Tools menu, submenu "Smart Home Control":
+#. opens the settings. & marks the accelerator.
+#: __init__.py:616
+msgid "&Settings..."
 msgstr ""
 
 #. Translators: Label of the start field in the time program dialog.
@@ -289,8 +274,23 @@ msgstr ""
 msgid "&Temperature (°C):"
 msgstr ""
 
+#. Translators: "Test Cozytouch connection" button.
+#: settings_panel.py:942
+msgid "&Test Cozytouch connection"
+msgstr ""
+
+#. Translators: "Test Petlibro connection" button.
+#: settings_panel.py:1002
+msgid "&Test Petlibro connection"
+msgstr ""
+
+#. Translators: "Test VeSync connection" button.
+#: settings_panel.py:864
+msgid "&Test VeSync connection"
+msgstr ""
+
 #. Translators: Button for testing the Meross connection.
-#: settings_panel.py:660 settings_panel.py:759
+#: settings_panel.py:674 settings_panel.py:773
 msgid "&Test connection"
 msgstr ""
 
@@ -300,7 +300,7 @@ msgid "&Time (HH:MM):"
 msgstr ""
 
 #. Translators: Tab name "VeSync".
-#: settings_panel.py:300
+#: settings_panel.py:314
 msgid "&VeSync"
 msgstr ""
 
@@ -338,7 +338,7 @@ msgid "&Yes, stop"
 msgstr ""
 
 #. Translators: Message when the search found no match.
-#: device_dialog.py:1902
+#: device_dialog.py:1938
 msgid "'{text}' not found"
 msgstr ""
 
@@ -356,22 +356,19 @@ msgstr ""
 #. Markdown: NVDA renders it and reads it line by line.
 #: manifest.ini:changelog
 msgid ""
-"- New: the heating of a Netatmo thermostat is recorded in the history, every switching as an event and as a series with the share of time it was active.\n"
-"- NVDA no longer crashes when the device menu is closed after a device was switched from the favourites tab.\n"
-"- Enter or Space on a VeSync or Cozytouch device no longer freezes NVDA.\n"
-"- Meross leak sensors are read correctly, and several sensors on one hub each keep their own values.\n"
-"- Meross messages are counted as the cloud counts them, so a device stays below its hourly limit with the device menu open.\n"
-"- Meross garage door openers and roller shutters are shown but not switched.\n"
-"- The Netatmo device menu offers \"Add to favorites\" again, and the relay shows its heating state, Wi-Fi and radio signal.\n"
-"- A Cozytouch command the appliance takes over late is announced as sent and confirmed once it arrives.\n"
-"- The history no longer records a change made here a second time as made elsewhere, and it records maintenance falling due, a low battery and the end of an air fryer programme.\n"
-"- A temperature set in the Netatmo app is one history entry with its end time; an open window is recorded too.\n"
-"- A Meross account with two-factor authentication is named as the reason the sign-in fails, and a Cozytouch server fault at sign-in is retried.\n"
-"- The settings of the add-on are stored in the base configuration, not in the active profile. With \"Save configuration when exiting NVDA\" switched off, they are saved with NVDA+Ctrl+C like all other settings.\n"
-"- The CSV export of the history uses the separators of the Windows region.\n"
-"- NVDA exits faster on a slow network.\n"
-"- Credentials are no longer sent along when a cloud redirects to another host, and a foreign call of the Netatmo callback address no longer ends the sign-in.\n"
-"- Certificates are checked against the add-on's own, current root certificates, and the bundled aiohttp is updated to 3.14.5."
+"- New: NVDA's Tools menu has a \"Smart Home Control\" submenu that opens the device menu and the settings and shows the gesture assigned to each.\n"
+"- A Netatmo authorisation granted in the settings is kept when the settings are saved, and it takes effect without an NVDA restart.\n"
+"- A Netatmo authorisation waiting for the browser can be cancelled with the same button.\n"
+"- Meross devices that were offline when NVDA started are shown as online once they are back.\n"
+"- A Meross device switched before it was registered appears in the history under its name.\n"
+"- The filter and the sort order of the device menu keep the focus, so the options can be read one after the other.\n"
+"- The status line and the filter warning of the device menu can be read character by character and copied.\n"
+"- Every accelerator key reaches one control only, in English and in German.\n"
+"- The events of the history have four columns; the platform is in the details.\n"
+"- Dialogs of the add-on close when the add-on is reloaded.\n"
+"- Offline Meross devices are no longer shown as \"Off\".\n"
+"- When one outlet of a Meross power strip is switched elsewhere, the other outlets are no longer announced.\n"
+"- An account without devices counts as signed in."
 msgstr ""
 
 #. Translators: As above, in case the device name is unavailable.
@@ -391,7 +388,7 @@ msgstr ""
 
 #. Translators: Usage hint at the end of the favorites layer overview
 #. (announced after pressing 0 in the layer).
-#: __init__.py:2216
+#: __init__.py:2355
 msgid ""
 "A digit announces the status, the same digit again toggles, Escape cancels"
 msgstr ""
@@ -432,73 +429,73 @@ msgstr ""
 
 #. Translators: One piece of the device help spoken with F1. The pieces are
 #. joined with ". ", so no full stop at the end.
-#: dialog_help.py:522
+#: dialog_help.py:525
 msgid "Action: turn on or off"
 msgstr ""
 
 #. Translators: One piece of the device help spoken with F1. The pieces are
 #. joined with ". ", so no full stop at the end.
-#: dialog_help.py:808
+#: dialog_help.py:811
 msgid "Action: turn on/off"
 msgstr ""
 
 #. Translators: One piece of the device help spoken with F1. The pieces are
 #. joined with ". ", so no full stop at the end.
-#: dialog_help.py:536
+#: dialog_help.py:539
 msgid "Actions: feed now, feeding plan, meals, desiccant reminder, light"
 msgstr ""
 
 #. Translators: One piece of the device help spoken with F1. The pieces are
 #. joined with ". ", so no full stop at the end.
-#: dialog_help.py:779
+#: dialog_help.py:782
 msgid "Actions: light spray, strong spray, off"
 msgstr ""
 
 #. Translators: One piece of the device help spoken with F1. The pieces are
 #. joined with ". ", so no full stop at the end.
-#: dialog_help.py:803
+#: dialog_help.py:806
 msgid "Actions: on/off, brightness, light color"
 msgstr ""
 
 #. Translators: One piece of the device help spoken with F1. The pieces are
 #. joined with ". ", so no full stop at the end.
-#: dialog_help.py:606
+#: dialog_help.py:609
 msgid "Actions: on/off, mode, fan speed"
 msgstr ""
 
 #. Translators: One piece of the device help spoken with F1. The pieces are
 #. joined with ". ", so no full stop at the end.
-#: dialog_help.py:623
+#: dialog_help.py:626
 msgid "Actions: on/off, mode, fan speed, oscillation"
 msgstr ""
 
 #. Translators: One piece of the device help spoken with F1. The pieces are
 #. joined with ". ", so no full stop at the end.
-#: dialog_help.py:711
+#: dialog_help.py:714
 msgid "Actions: target temperature, heating mode, heating schedule"
 msgstr ""
 
 #. Translators: One piece of the device help spoken with F1. The pieces are
 #. joined with ". ", so no full stop at the end.
-#: dialog_help.py:569
+#: dialog_help.py:572
 msgid "Actions: target temperature, mode, boost, on/off, away mode"
 msgstr ""
 
 #. Translators: One piece of the device help spoken with F1. The pieces are
 #. joined with ". ", so no full stop at the end.
-#: dialog_help.py:542
+#: dialog_help.py:545
 msgid ""
 "Actions: water mode, water warning, filter and cleaning reminders, light"
 msgstr ""
 
 #. Translators: Group label for selecting the active platforms.
-#: settings_panel.py:398
+#: settings_panel.py:412
 msgid "Active platforms"
 msgstr ""
 
 #. Translators: Detail of the heating series in the history. {share} = e.g.
 #. "35 %".
-#: dialog_history.py:552
+#: dialog_history.py:553
 msgid "Active: {share} of the time"
 msgstr ""
 
@@ -533,12 +530,12 @@ msgstr ""
 
 #. Translators: One piece of the device help spoken with F1. The pieces are
 #. joined with ". ", so no full stop at the end.
-#: device_dialog.py:2175 dialog_help.py:650
+#: device_dialog.py:2211 dialog_help.py:653
 msgid "Air pressure: {pressure} mbar"
 msgstr ""
 
 #. Translators: Category names in the device tree.
-#: device_dialog.py:2578 device_dialog.py:2585
+#: device_dialog.py:2614 device_dialog.py:2621
 msgid "Air purifiers"
 msgstr ""
 
@@ -551,7 +548,7 @@ msgstr ""
 
 #. Translators: VeSync purifier announcement: new air quality level
 #. (excellent/good/moderate/poor).
-#: change_detection.py:1131
+#: change_detection.py:1137
 msgid "Air quality {level}"
 msgstr ""
 
@@ -573,18 +570,18 @@ msgid "Air quality: {percent}%"
 msgstr ""
 
 #. Translators: Air quality rating in the device tree.
-#: dialog_help.py:595 dialog_vesync.py:1087
+#: dialog_help.py:598 dialog_vesync.py:1087
 msgid "Air quality: {value}"
 msgstr ""
 
 #. Translators: Filter option: show all devices.
-#: device_dialog.py:144 dialog_history.py:169
+#: device_dialog.py:146 dialog_history.py:169
 msgid "All"
 msgstr ""
 
 #. Translators: Name of the first tab in the device dialog (& marks the
 #. accelerator).
-#: device_dialog.py:214 dialog_history.py:277 settings_panel.py:459
+#: device_dialog.py:216 dialog_history.py:280 settings_panel.py:473
 msgid "All devices"
 msgstr ""
 
@@ -623,174 +620,174 @@ msgstr ""
 #. Translators: Line in the device tree. F1 finds its help by the beginning of
 #. this text, so it and the "Amperage:" in the help have to be translated the
 #. same way.
-#: device_dialog.py:2322
+#: device_dialog.py:2358
 msgid "Amperage: {current} A"
 msgstr ""
 
 #. Translators: Line in the device tree. F1 finds its help by the beginning of
 #. this text, so it and the "Amperage:" in the help have to be translated the
 #. same way.
-#: device_dialog.py:2827
+#: device_dialog.py:2866
 msgid "Amperage: {value} A"
 msgstr ""
 
 #. Translators: Petlibro notification option.
-#: settings_panel.py:1260
+#: settings_panel.py:1274
 msgid "Announce a low battery"
 msgstr ""
 
 #. Translators: Announce VeSync air quality changes.
-#: settings_panel.py:1178
+#: settings_panel.py:1192
 msgid "Announce air quality changes (air purifiers)"
 msgstr ""
 
 #. Translators: Announce the Cozytouch away mode.
-#: settings_panel.py:1219
+#: settings_panel.py:1233
 msgid "Announce away mode on/off"
 msgstr ""
 
 #. Translators: Announce Cozytouch boost switching.
-#: settings_panel.py:1215
+#: settings_panel.py:1229
 msgid "Announce boost on/off"
 msgstr ""
 
 #. Translators: Petlibro notification option (default: off).
-#: settings_panel.py:1244
+#: settings_panel.py:1258
 msgid "Announce every planned meal (several times a day)"
 msgstr ""
 
 #. Translators: Petlibro notification option.
-#: settings_panel.py:1234
+#: settings_panel.py:1248
 msgid "Announce failed feedings and faults of the device"
 msgstr ""
 
 #. Translators: Announce VeSync fan level changes.
-#: settings_panel.py:1174
+#: settings_panel.py:1188
 msgid "Announce fan speed changes"
 msgstr ""
 
 #. Translators: Notification option: announce faults at all.
-#: settings_panel.py:1088
+#: settings_panel.py:1102
 msgid "Announce faults of a platform at all"
 msgstr ""
 
 #. Translators: Petlibro notification option: food given from the app or with
 #. the button on the feeder.
-#: settings_panel.py:1239
+#: settings_panel.py:1253
 msgid "Announce feedings started elsewhere (app, button on the feeder)"
 msgstr ""
 
 #. Translators: Announce the VeSync filter life warning.
-#: settings_panel.py:1182
+#: settings_panel.py:1196
 msgid "Announce filter life warnings"
 msgstr ""
 
 #. Translators: Announce Cozytouch heating mode changes.
-#: settings_panel.py:1211
+#: settings_panel.py:1225
 msgid "Announce heating mode changes (manual / Eco+ / program)"
 msgstr ""
 
 #. Translators: Announce Netatmo heating mode changes.
-#: settings_panel.py:1136
+#: settings_panel.py:1150
 msgid "Announce heating mode changes (schedule / away / frost guard)"
 msgstr ""
 
 #. Translators: Announce Netatmo heating start/stop.
-#: settings_panel.py:1145
+#: settings_panel.py:1159
 msgid "Announce heating start and stop (boiler status)"
 msgstr ""
 
 #. Translators: Announce VeSync mode changes.
-#: settings_panel.py:1170
+#: settings_panel.py:1184
 msgid "Announce mode changes (auto / manual / sleep / ...)"
 msgstr ""
 
 #. Translators: Announce VeSync on/off switching.
-#: settings_panel.py:1166
+#: settings_panel.py:1180
 msgid "Announce on/off switching"
 msgstr ""
 
 #. Translators: Notification option: announce Meross on/off switching.
-#: settings_panel.py:1118
+#: settings_panel.py:1132
 msgid "Announce on/off switching (Alexa, Meross app, ...)"
 msgstr ""
 
 #. Translators: Announce Cozytouch hot water operation on/off.
-#: settings_panel.py:1203
+#: settings_panel.py:1217
 msgid "Announce on/off switching (hot water operation)"
 msgstr ""
 
 #. Translators: Announce Netatmo "open window" detection.
-#: settings_panel.py:1149
+#: settings_panel.py:1163
 msgid "Announce open window detection"
 msgstr ""
 
 #. Translators: Announce Netatmo pre-heating (default: off).
-#: settings_panel.py:1153
+#: settings_panel.py:1167
 msgid "Announce pre-heating (may occur frequently)"
 msgstr ""
 
 #. Translators: Petlibro notification option: settings changed in the app.
-#: settings_panel.py:1269
+#: settings_panel.py:1283
 msgid "Announce settings changed elsewhere (feeding plan, water mode, light)"
 msgstr ""
 
 #. Translators: Announce Netatmo target temperature changes.
-#: settings_panel.py:1141 settings_panel.py:1207
+#: settings_panel.py:1155 settings_panel.py:1221
 msgid "Announce target temperature changes"
 msgstr ""
 
 #. Translators: Announce the cooking state of an air fryer (started, paused,
 #. finished).
-#: settings_panel.py:1187
+#: settings_panel.py:1201
 msgid "Announce the cooking state of air fryers (running / paused / finished)"
 msgstr ""
 
 #. Translators: Notification option: announce the water sensor alarm.
-#: settings_panel.py:1123
+#: settings_panel.py:1137
 msgid "Announce water alarm of the water sensors"
 msgstr ""
 
 #. Translators: Petlibro notification option.
-#: settings_panel.py:1264
+#: settings_panel.py:1278
 msgid "Announce when a device goes offline or comes back"
 msgstr ""
 
 #. Translators: Notification option: a platform does not answer at all.
-#: settings_panel.py:1093
+#: settings_panel.py:1107
 msgid "Announce when a platform is no longer reachable"
 msgstr ""
 
 #. Translators: Notification option: a platform answers again.
-#: settings_panel.py:1104
+#: settings_panel.py:1118
 msgid "Announce when a platform is reachable again"
 msgstr ""
 
 #. Translators: Petlibro notification option.
-#: settings_panel.py:1256
+#: settings_panel.py:1270
 msgid "Announce when desiccant, filter or cleaning are due"
 msgstr ""
 
 #. Translators: Notification option: only a part of a platform answers, e.g.
 #. the Netatmo weather station but not the heating.
-#: settings_panel.py:1099
+#: settings_panel.py:1113
 msgid ""
 "Announce when only a part of a platform answers (e.g. the Netatmo weather "
 "station)"
 msgstr ""
 
 #. Translators: Petlibro notification option.
-#: settings_panel.py:1248
+#: settings_panel.py:1262
 msgid "Announce when the food runs low"
 msgstr ""
 
 #. Translators: Petlibro notification option.
-#: settings_panel.py:1252
+#: settings_panel.py:1266
 msgid "Announce when the water of a fountain runs low"
 msgstr ""
 
 #. Translators: Description of the script in the NVDA input gestures dialog.
-#: __init__.py:2417
+#: __init__.py:2556
 msgid ""
 "Announces a summary of all smart home devices; pressed twice, shows every "
 "device in a list"
@@ -798,10 +795,16 @@ msgstr ""
 
 #. Translators: Description of the script in the NVDA input gestures dialog.
 #. No default gesture - the user assigns one if needed.
-#: __init__.py:1774
+#: __init__.py:1897
 msgid ""
 "Announces the energy consumption of the metering plugs (today and last 7 "
 "days)"
+msgstr ""
+
+#. Translators: Spoken when the favorites layer cannot open because another
+#. add-on's key layer is still waiting for a key.
+#: __init__.py:2154
+msgid "Another key layer is still active"
 msgstr ""
 
 #. Translators: Heading of the day group in the time program dialog. The
@@ -825,12 +828,12 @@ msgstr ""
 
 #. Translators: Status while an unsupported device is asked what it reports.
 #. {name} = device name.
-#: settings_panel.py:1606
+#: settings_panel.py:1676
 msgid "Asking {name} what it reports..."
 msgstr ""
 
 #. Translators: Validation error: no platform selected.
-#: settings_panel.py:1933
+#: settings_panel.py:2003
 msgid "At least one platform must be enabled"
 msgstr ""
 
@@ -858,7 +861,7 @@ msgstr ""
 
 #. Translators: VeSync announcement: the auto profile
 #. (default/efficient/quiet) determines the control behavior in auto mode.
-#: change_detection.py:1119
+#: change_detection.py:1125
 msgid "Auto profile {profile}"
 msgstr ""
 
@@ -875,7 +878,7 @@ msgid ""
 msgstr ""
 
 #. Translators: Time-weighted mean of a measurement series.
-#: dialog_history.py:565
+#: dialog_history.py:566
 msgid "Average (time-weighted): {value}"
 msgstr ""
 
@@ -885,7 +888,7 @@ msgid "Away"
 msgstr ""
 
 #. Translators: Cozytouch status announcement: away mode active.
-#: cozytouch_devices.py:602 dialog_help.py:566
+#: cozytouch_devices.py:602 dialog_help.py:569
 msgid "Away mode active"
 msgstr ""
 
@@ -895,12 +898,12 @@ msgid "Away mode could not be toggled"
 msgstr ""
 
 #. Translators: Cozytouch announcement: away mode switched on/off.
-#: change_detection.py:1496
+#: change_detection.py:1502
 msgid "Away mode off"
 msgstr ""
 
 #. Translators: Cozytouch announcement: away mode switched on/off.
-#: change_detection.py:1496
+#: change_detection.py:1502
 msgid "Away mode on"
 msgstr ""
 
@@ -942,7 +945,7 @@ msgid "Back to schedule"
 msgstr ""
 
 #. Translators: Action entry for returning to schedule mode.
-#: device_dialog.py:3194 dialog_netatmo.py:768 dialog_netatmo.py:1012
+#: device_dialog.py:3233 dialog_netatmo.py:768 dialog_netatmo.py:1012
 msgid "Back to schedule - press Enter to activate"
 msgstr ""
 
@@ -965,14 +968,14 @@ msgstr ""
 #. Translators: Beginning of the "Battery:" line in the device tree. The line
 #. is found again by this text when its value is refreshed, so it has to be
 #. translated exactly like the line itself.
-#: device_dialog.py:1104 dialog_help.py:185
+#: device_dialog.py:1126 dialog_help.py:185
 msgid "Battery:"
 msgstr ""
 
 #. Translators: Battery level of a hub sensor. {value} = percentage. The
 #. placeholder is shown until the first background battery poll has completed
 #. (battery is fetched separately and cached).
-#: device_dialog.py:2132
+#: device_dialog.py:2168
 msgid "Battery: checking"
 msgstr ""
 
@@ -984,14 +987,14 @@ msgstr ""
 
 #. Translators: One piece of the device help spoken with F1. The pieces are
 #. joined with ". ", so no full stop at the end.
-#: device_dialog.py:2221 device_dialog.py:2152 dialog_help.py:729
+#: device_dialog.py:2257 device_dialog.py:2188 dialog_help.py:732
 msgid "Battery: {percent}%"
 msgstr ""
 
 #. Translators: Battery level of a hub sensor. {value} = percentage. The
 #. placeholder is shown until the first background battery poll has completed
 #. (battery is fetched separately and cached).
-#: device_dialog.py:2131 device_dialog.py:1107 netatmo_api.py:454
+#: device_dialog.py:2167 device_dialog.py:1129 netatmo_api.py:454
 msgid "Battery: {value}%"
 msgstr ""
 
@@ -1024,7 +1027,7 @@ msgid "Boiler status: shows whether the heating is currently active or off."
 msgstr ""
 
 #. Translators: Cozytouch status announcement: boost mode is running.
-#: cozytouch_devices.py:594 dialog_help.py:564
+#: cozytouch_devices.py:594 dialog_help.py:567
 msgid "Boost active"
 msgstr ""
 
@@ -1064,17 +1067,17 @@ msgstr ""
 
 #. Translators: Cozytouch announcement: the boost ran out after its set
 #. duration.
-#: change_detection.py:1485 history.py:1386
+#: change_detection.py:1491 history.py:1386
 msgid "Boost ended"
 msgstr ""
 
 #. Translators: Cozytouch announcement: boost mode switched on or off.
-#: change_detection.py:1489
+#: change_detection.py:1495
 msgid "Boost off"
 msgstr ""
 
 #. Translators: Cozytouch announcement: boost mode switched on or off.
-#: change_detection.py:1489
+#: change_detection.py:1495
 msgid "Boost on"
 msgstr ""
 
@@ -1114,31 +1117,31 @@ msgid "Brightness changed"
 msgstr ""
 
 #. Translators: Title of the brightness dialog.
-#: device_dialog.py:3621
+#: device_dialog.py:3725
 msgid "Brightness for {name}"
 msgstr ""
 
 #. Translators: Error message for an invalid brightness value.
-#: meross_api.py:1892
+#: meross_api.py:2008
 msgid "Brightness must be between 0 and 100"
 msgstr ""
 
 #. Translators: Beginning of the "Brightness:" line in the device tree. The
 #. line is found again by this text when its value is refreshed, so it has to
 #. be translated exactly like the line itself.
-#: device_dialog.py:989
+#: device_dialog.py:1011
 msgid "Brightness:"
 msgstr ""
 
 #. Translators: Line in the device tree: the brightness of a lamp. It has to
 #. keep the beginning it is found by.
-#: device_dialog.py:995
+#: device_dialog.py:1017
 msgid "Brightness: {value}%"
 msgstr ""
 
 #. Translators: Line in the device tree: brightness of a lamp. Enter opens the
 #. input dialog, hence the hint in the text itself.
-#: device_dialog.py:2923 device_dialog.py:832
+#: device_dialog.py:2962 device_dialog.py:842
 msgid "Brightness: {value}% - press Enter to change"
 msgstr ""
 
@@ -1148,17 +1151,17 @@ msgid "Broil"
 msgstr ""
 
 #. Translators: Sort option: alphabetically by device name.
-#: device_dialog.py:171
+#: device_dialog.py:173
 msgid "By name"
 msgstr ""
 
 #. Translators: Sort option: by on/off or online status.
-#: device_dialog.py:175
+#: device_dialog.py:177
 msgid "By status"
 msgstr ""
 
 #. Translators: Sort option: grouped by device type.
-#: device_dialog.py:173
+#: device_dialog.py:175
 msgid "By type"
 msgstr ""
 
@@ -1174,6 +1177,12 @@ msgstr ""
 msgid "C&lose"
 msgstr ""
 
+#. Translators: "Continue" button in the OAuth2 confirmation dialog.
+#. Translators: "Cancel" button in the OAuth2 confirmation dialog.
+#: settings_panel.py:1404
+msgid "C&ontinue"
+msgstr ""
+
 #. Translators: Name of a measured quantity, in the history and as a CSV
 #. column heading.
 #: history.py:159
@@ -1186,12 +1195,23 @@ msgid "CO₂ concentration in the room air."
 msgstr ""
 
 #. Translators: File type filter in the file dialog.
-#: dialog_history.py:624
+#: dialog_history.py:625
 msgid "CSV files (*.csv)|*.csv"
 msgstr ""
 
+#. Translators: "Cancel" button in the settings dialog.
+#: settings_panel.py:353
+msgid "Cancel"
+msgstr ""
+
+#. Translators: Label of the Netatmo connect button while the authorisation in
+#. the browser is being waited for - pressing it ends the wait.
+#: settings_panel.py:1424
+msgid "Cancel Netatmo auth&orization"
+msgstr ""
+
 #. Translators: Message when the user cancels an action.
-#: __init__.py:2115 __init__.py:2229 dialog_cozytouch.py:428
+#: __init__.py:2254 __init__.py:2368 dialog_cozytouch.py:428
 #: dialog_cozytouch.py:493 dialog_petlibro.py:304 dialog_petlibro.py:497
 #: dialog_petlibro.py:533 dialog_petlibro.py:591 dialog_petlibro.py:1545
 #: dialog_vesync.py:418 dialog_vesync.py:457 dialog_vesync.py:472
@@ -1202,12 +1222,12 @@ msgid "Cancelled"
 msgstr ""
 
 #. Translators: Message when the chosen category number does not exist.
-#: device_dialog.py:1926
+#: device_dialog.py:1962
 msgid "Category {number} does not exist"
 msgstr ""
 
 #. Translators: Announcement when jumping to a category via a number key.
-#: device_dialog.py:1918
+#: device_dialog.py:1954
 msgid "Category {number}: {name}"
 msgstr ""
 
@@ -1223,7 +1243,7 @@ msgid "Change cooking time - Enter"
 msgstr ""
 
 #. Translators: Tooltip for the sort control.
-#: device_dialog.py:183
+#: device_dialog.py:185
 msgid "Change device order"
 msgstr ""
 
@@ -1272,13 +1292,13 @@ msgstr ""
 
 #. Translators: Status while the newly entered credentials are being checked
 #. at the platform.
-#: settings_panel.py:2091
+#: settings_panel.py:2174
 msgid "Checking the credentials..."
 msgstr ""
 
 #. Translators: Status while one platform is being checked. {platform} = brand
 #. name (Meross etc.).
-#: settings_panel.py:2112
+#: settings_panel.py:2195
 msgid "Checking {platform}..."
 msgstr ""
 
@@ -1298,12 +1318,12 @@ msgid "Child lock is not supported by this device"
 msgstr ""
 
 #. Translators: VeSync announcement: the child lock locks the buttons.
-#: change_detection.py:1093
+#: change_detection.py:1099
 msgid "Child lock off"
 msgstr ""
 
 #. Translators: VeSync announcement: the child lock locks the buttons.
-#: change_detection.py:1092
+#: change_detection.py:1098
 msgid "Child lock on"
 msgstr ""
 
@@ -1337,7 +1357,7 @@ msgstr ""
 #. gestures dialog. Keep it short: the input gestures dialog shows a list in
 #. which every entry is read out in one go. Details are in the manual and are
 #. announced in the layer by key 0.
-#: __init__.py:2000
+#: __init__.py:2123
 msgid ""
 "Choose a favorite by digit (a digit announces its status, the same digit "
 "again toggles it)"
@@ -1345,12 +1365,12 @@ msgstr ""
 
 #. Translators: Announced when the favorites layer opens and waits for a
 #. digit. Keep it short - it is spoken on every use.
-#: __init__.py:2033
+#: __init__.py:2172
 msgid "Choose a favorite: digit 1 to 9"
 msgstr ""
 
 #. Translators: Help text in the light color dialog.
-#: device_dialog.py:3503
+#: device_dialog.py:3606
 msgid "Choose a light color for {name}."
 msgstr ""
 
@@ -1490,18 +1510,28 @@ msgid ""
 msgstr ""
 
 #. Translators: Label of the client ID field for Netatmo OAuth2.
-#: settings_panel.py:695
-msgid "Client &ID:"
+#: settings_panel.py:709
+msgid "Client I&D:"
 msgstr ""
 
 #. Translators: Label of the client secret field for Netatmo OAuth2.
-#: settings_panel.py:705
-msgid "Client &secret:"
+#: settings_panel.py:719
+msgid "Client s&ecret:"
+msgstr ""
+
+#. Translators: Button for closing the device dialog.
+#: device_dialog.py:333
+msgid "Close (Esc)"
 msgstr ""
 
 #. Translators: Accessible name of the close button in the device menu.
 #: device_dialog.py:335
 msgid "Close dialog"
+msgstr ""
+
+#. Translators: Label of the country code field (ISO 3166-1 alpha-2).
+#: settings_panel.py:825
+msgid "Co&untry code (ISO):"
 msgstr ""
 
 #. Translators: The following texts describe actions in the device history.
@@ -1510,52 +1540,52 @@ msgid "Color changed"
 msgstr ""
 
 #. Translators: Title of the light color dialog.
-#: device_dialog.py:3523
+#: device_dialog.py:3626
 msgid "Color temperature for {name}"
 msgstr ""
 
 #. Translators: Error message for an invalid color temperature value.
-#: meross_api.py:1907
+#: meross_api.py:2023
 msgid "Color temperature must be between 0 and 100"
 msgstr ""
 
 #. Translators: Beginning of the "Color temperature:" line in the device tree.
 #. The line is found again by this text when its value is refreshed, so it has
 #. to be translated exactly like the line itself.
-#: device_dialog.py:1001
+#: device_dialog.py:1023
 msgid "Color temperature:"
 msgstr ""
 
 #. Translators: Line in the device tree. F1 finds its help by the beginning of
 #. this text, so it and the "Color temperature:" in the help have to be
 #. translated the same way.
-#: device_dialog.py:1009
+#: device_dialog.py:1031
 msgid "Color temperature: {value}K"
 msgstr ""
 
 #. Translators: Beginning of the "Color:" line in the device tree. The line is
 #. found again by this text when its value is refreshed, so it has to be
 #. translated exactly like the line itself.
-#: device_dialog.py:1015
+#: device_dialog.py:1037
 msgid "Color:"
 msgstr ""
 
 #. Translators: Line in the device tree. F1 finds its help by the beginning of
 #. this text, so it and the "Color:" in the help have to be translated the
 #. same way.
-#: device_dialog.py:1022
+#: device_dialog.py:1044
 msgid "Color: R={r}, G={g}, B={b}"
 msgstr ""
 
 #. Translators: Line in the device tree: the colour set as an RGB value, where
 #. no name fits. Enter opens the colour picker.
-#: device_dialog.py:2994
+#: device_dialog.py:3033
 msgid "Color: RGB({r}, {g}, {b}) - press Enter to change"
 msgstr ""
 
 #. Translators: Line in the device tree: the colour set, by name and by RGB
 #. value. Enter opens the colour picker.
-#: device_dialog.py:2987
+#: device_dialog.py:3026
 msgid "Color: {color} (RGB {r},{g},{b}) - press Enter to change"
 msgstr ""
 
@@ -1574,61 +1604,61 @@ msgstr ""
 msgid "Confirmation"
 msgstr ""
 
-#. Translators: Label before the displayed redirect URI. OAuth connect button
-#. Translators: Button starts the OAuth2 flow in the browser.
-#: settings_panel.py:735
-msgid "Connect to &Netatmo (OAuth2)"
-msgstr ""
-
 #. Translators: Accessible name of the Netatmo connect button in the Netatmo
 #. tab of the settings.
-#: settings_panel.py:739
+#: settings_panel.py:753
 msgid "Connect to Netatmo"
+msgstr ""
+
+#. Translators: Label before the displayed redirect URI. OAuth connect button
+#. Translators: Button starts the OAuth2 flow in the browser.
+#: settings_panel.py:749 settings_panel.py:1497
+msgid "Connect to Netatmo (&OAuth2)"
 msgstr ""
 
 #. Translators: One piece of the device help spoken with F1. The pieces are
 #. joined with ". ", so no full stop at the end.
-#: device_dialog.py:2287 dialog_help.py:769
+#: device_dialog.py:2323 dialog_help.py:772
 msgid "Connected sensors: {count}"
 msgstr ""
 
 #. Translators: Speech output during the connection test.
-#: settings_panel.py:1672
+#: settings_panel.py:1742
 msgid "Connecting to Cozytouch..."
 msgstr ""
 
 #. Translators: Speech output during the connection test.
-#: settings_panel.py:1303
+#: settings_panel.py:1317
 msgid "Connecting to Meross..."
 msgstr ""
 
 #. Translators: Speech output during the connection test.
-#: settings_panel.py:1567
+#: settings_panel.py:1637
 msgid "Connecting to VeSync..."
 msgstr ""
 
 #. Translators: Status line text while the connection is being established. No
 #. separate ui.message - the ui.message below is enough.
-#: device_dialog.py:404
+#: device_dialog.py:414
 msgid "Connecting..."
 msgstr ""
 
 #. Translators: Description of the script in the NVDA input gestures dialog.
 #. No default gesture - the user assigns one if needed.
-#: __init__.py:1897
+#: __init__.py:2020
 msgid ""
 "Connection diagnostics: announce the status of all smart home platforms"
 msgstr ""
 
 #. Translators: Error message when the Meross login fails for network reasons.
 #. {error} = technical detail.
-#: meross_api.py:610
+#: meross_api.py:676
 msgid "Connection error: {error}"
 msgstr ""
 
 #. Translators: Network error in plain words, spoken and shown in the status
 #. line.
-#: device_dialog.py:1335
+#: device_dialog.py:1366
 msgid "Connection interrupted"
 msgstr ""
 
@@ -1639,34 +1669,34 @@ msgstr ""
 
 #. Translators: Beginning of the consumption line in the device tree. F1 finds
 #. its help by this text, so it has to read the same in both places.
-#: device_dialog.py:949
+#: device_dialog.py:971
 msgid "Consumption last 7 days:"
 msgstr ""
 
 #. Translators: Placeholder while the consumption data is fetched.
-#: device_dialog.py:2369
+#: device_dialog.py:2405
 msgid "Consumption last 7 days: fetching..."
 msgstr ""
 
 #. Translators: Last 7 days' consumption from the device meter.
-#: device_dialog.py:2348 device_dialog.py:958
+#: device_dialog.py:2384 device_dialog.py:980
 msgid "Consumption last 7 days: {kwh} kWh"
 msgstr ""
 
 #. Translators: Beginning of the "Consumption today:" line in the device tree.
 #. The line is found again by this text when its value is refreshed, so it has
 #. to be translated exactly like the line itself.
-#: device_dialog.py:945 device_dialog.py:955
+#: device_dialog.py:967 device_dialog.py:977
 msgid "Consumption today:"
 msgstr ""
 
 #. Translators: Placeholder while the consumption data is fetched.
-#: device_dialog.py:2367
+#: device_dialog.py:2403
 msgid "Consumption today: fetching..."
 msgstr ""
 
 #. Translators: Today's consumption from the device meter.
-#: device_dialog.py:2345 device_dialog.py:956
+#: device_dialog.py:2381 device_dialog.py:978
 msgid "Consumption today: {kwh} kWh"
 msgstr ""
 
@@ -1712,7 +1742,7 @@ msgid "Cool white"
 msgstr ""
 
 #. Translators: Choices for the light color (with description).
-#: device_dialog.py:3497
+#: device_dialog.py:3600
 msgid "Cool white - bright, bluish light for concentration (approx. 6500K)"
 msgstr ""
 
@@ -1722,18 +1752,18 @@ msgid "Could not be loaded - {reason}"
 msgstr ""
 
 #. Translators: Validation error for the country code (must be 2 letters).
-#: settings_panel.py:1553
+#: settings_panel.py:1623
 msgid "Country code must be two letters (e.g. DE)"
 msgstr ""
 
 #. Translators: Label of the email field for Cozytouch.
-#: settings_panel.py:884
+#: settings_panel.py:898
 msgid "Cozytouch &email:"
 msgstr ""
 
 #. Translators: Group box for the Cozytouch notifications. Brand name plus the
 #. experimental marker.
-#: settings_panel.py:1198
+#: settings_panel.py:1212
 msgid "Cozytouch (experimental)"
 msgstr ""
 
@@ -1745,18 +1775,18 @@ msgstr ""
 
 #. Translators: Platform main node. Brand name, do not translate; the
 #. parenthesis marks the platform as experimental.
-#: device_dialog.py:2609
+#: device_dialog.py:2645
 msgid "Cozytouch devices, experimental ({count})"
 msgstr ""
 
 #. Translators: Accessible name of the Cozytouch email field in the Cozytouch
 #. tab of the settings.
-#: settings_panel.py:889
+#: settings_panel.py:903
 msgid "Cozytouch email address"
 msgstr ""
 
 #. Translators: Generic Cozytouch error message with detail text.
-#: dialog_cozytouch.py:143 settings_panel.py:1710 settings_panel.py:1713
+#: dialog_cozytouch.py:143 settings_panel.py:1780 settings_panel.py:1783
 msgid "Cozytouch error: {error}"
 msgstr ""
 
@@ -1766,18 +1796,18 @@ msgid "Cozytouch favorites ({count})"
 msgstr ""
 
 #. Translators: Label of the password field for Cozytouch.
-#: settings_panel.py:894
+#: settings_panel.py:908
 msgid "Cozytouch pass&word:"
 msgstr ""
 
 #. Translators: Name of the password field in the Cozytouch tab of the
 #. settings. The add-on appends to it whether a password is already stored.
-#: settings_panel.py:901
+#: settings_panel.py:915
 msgid "Cozytouch password"
 msgstr ""
 
 #. Translators: Spoken message during the connection test in the settings.
-#: settings_panel.py:1700
+#: settings_panel.py:1770
 msgid "Cozytouch: connected – {count} device(s)"
 msgstr ""
 
@@ -1789,7 +1819,7 @@ msgstr ""
 
 #. Translators: Status line of the settings dialog. It is spoken and stays
 #. readable, so it is a sentence of its own.
-#: settings_panel.py:1890
+#: settings_panel.py:1960
 msgid "Cozytouch: invalid email address"
 msgstr ""
 
@@ -1806,7 +1836,7 @@ msgstr ""
 
 #. Translators: Status line of the settings dialog. It is spoken and stays
 #. readable, so it is a sentence of its own.
-#: settings_panel.py:1897
+#: settings_panel.py:1967
 msgid "Cozytouch: please enter a password"
 msgstr ""
 
@@ -1817,7 +1847,7 @@ msgid "Cozytouch: the device list could not be read (HTTP {code})"
 msgstr ""
 
 #. Translators: Hint at the top of the favorites tab about keyboard usage.
-#: device_dialog.py:222
+#: device_dialog.py:224
 msgid "Ctrl+B on a device in the devices tab: add/remove favorite"
 msgstr ""
 
@@ -1838,7 +1868,7 @@ msgstr ""
 
 #. Translators: Shown in the dialog that sets the brightness: the value set at
 #. the moment.
-#: device_dialog.py:3615
+#: device_dialog.py:3719
 msgid "Current brightness: {value}%"
 msgstr ""
 
@@ -1889,18 +1919,18 @@ msgstr ""
 
 #. Translators: Spoken in the dialog that sets the light colour: what is set
 #. at the moment.
-#: device_dialog.py:3515
+#: device_dialog.py:3618
 msgid "Current setting: cool white"
 msgstr ""
 
 #. Translators: Spoken in the dialog that sets the light colour: what is set
 #. at the moment.
-#: device_dialog.py:3511
+#: device_dialog.py:3614
 msgid "Current setting: daylight"
 msgstr ""
 
 #. Translators: Current light color in the help text.
-#: device_dialog.py:3507
+#: device_dialog.py:3610
 msgid "Current setting: warm white"
 msgstr ""
 
@@ -1911,7 +1941,7 @@ msgstr ""
 
 #. Translators: Detail of a measurement series in the history, one line per
 #. figure.
-#: dialog_history.py:577
+#: dialog_history.py:578
 msgid "Current: {value}"
 msgstr ""
 
@@ -1948,6 +1978,11 @@ msgstr ""
 msgid "Cyan"
 msgstr ""
 
+#. Translators: Label of the list of drinks in the drinks dialog.
+#: dialog_petlibro.py:1728
+msgid "D&rinks:"
+msgstr ""
+
 #. Translators: Color names and descriptions in the color picker dialog.
 #: dialog_meross.py:163
 msgid "Dark purple"
@@ -1965,13 +2000,8 @@ msgid "Daylight"
 msgstr ""
 
 #. Translators: Choices for the light color (with description).
-#: device_dialog.py:3495
+#: device_dialog.py:3598
 msgid "Daylight - neutral, natural light for working (approx. 4000K)"
-msgstr ""
-
-#. Translators: Button for deleting the history.
-#: dialog_history.py:214
-msgid "De&lete history"
 msgstr ""
 
 #. Translators: Auto mode profile of a VeSync air purifier.
@@ -1979,8 +2009,13 @@ msgstr ""
 msgid "Default"
 msgstr ""
 
+#. Translators: Button for deleting the history.
+#: dialog_history.py:214
+msgid "Delete &history"
+msgstr ""
+
 #. Translators: Title of the confirmation prompt.
-#: dialog_history.py:683
+#: dialog_history.py:684
 msgid "Delete history"
 msgstr ""
 
@@ -2034,18 +2069,18 @@ msgid "Details"
 msgstr ""
 
 #. Translators: Column headers of the measurement view.
-#: device_dialog.py:1294 dialog_history.py:251 dialog_history.py:257
+#: device_dialog.py:1325 dialog_history.py:251 dialog_history.py:260
 #: dialog_platform_status.py:158
 msgid "Device"
 msgstr ""
 
 #. Translators: Error message: action on an offline device.
-#: meross_devices.py:1583
+#: meross_devices.py:1617
 msgid "Device '{name}' is offline or unreachable"
 msgstr ""
 
 #. Translators: Name of the second tab in the device dialog.
-#: device_dialog.py:233 device_dialog.py:243 dialog_favorites.py:308
+#: device_dialog.py:235 device_dialog.py:245 dialog_favorites.py:308
 msgid "Device favorites"
 msgstr ""
 
@@ -2062,18 +2097,18 @@ msgstr ""
 
 #. Translators: Error message when a diffuser action is accidentally executed
 #. on another device type.
-#: __init__.py:3027
+#: __init__.py:3172
 msgid "Device is not a diffuser"
 msgstr ""
 
 #. Translators: Accessible name of the device tree in the device menu.
-#: device_dialog.py:201
+#: device_dialog.py:203
 msgid "Device list"
 msgstr ""
 
 #. Translators: Spoken when the shortcut for the device menu is pressed while
 #. the menu is already open.
-#: __init__.py:1670
+#: __init__.py:1793
 msgid "Device menu is already open"
 msgstr ""
 
@@ -2084,12 +2119,12 @@ msgstr ""
 
 #. Translators: Error message when a device can no longer be found in the
 #. device list via its UUID (e.g. after a reload).
-#: __init__.py:2868 __init__.py:3022
+#: __init__.py:3013 __init__.py:3167
 msgid "Device not found"
 msgstr ""
 
 #. Translators: Error message on timeout of the Meross device query.
-#: meross_api.py:1078
+#: meross_api.py:1150
 msgid ""
 "Device query is taking too long - possibly too many devices are offline"
 msgstr ""
@@ -2100,27 +2135,27 @@ msgid "Device status. Updates automatically."
 msgstr ""
 
 #. Translators: Error message: device does not respond to the switch command.
-#: meross_api.py:1746
+#: meross_api.py:1862
 msgid "Device unreachable - not responding to switch command"
 msgstr ""
 
 #. Translators: Error message: Meross device unreachable.
-#: meross_api.py:1675
+#: meross_api.py:1791
 msgid "Device unreachable - possibly offline or connection lost"
 msgstr ""
 
 #. Translators: Error message: device type is not switchable.
-#: meross_api.py:1723
+#: meross_api.py:1839
 msgid "Device {name} ({type}) cannot be switched (e.g. hub or sensor)"
 msgstr ""
 
 #. Translators: Error message: device does not support diffuser functions.
-#: meross_api.py:1783
+#: meross_api.py:1899
 msgid "Device {name} is not a diffuser"
 msgstr ""
 
 #. Translators: Error message: device is not a (color-capable) lamp.
-#: meross_api.py:1838
+#: meross_api.py:1954
 msgid "Device {name} is not a lamp or does not support color control"
 msgstr ""
 
@@ -2131,7 +2166,7 @@ msgid "Device: {value}"
 msgstr ""
 
 #. Translators: Root node label of the device tree.
-#: device_dialog.py:395 device_dialog.py:1370 device_dialog.py:2420
+#: device_dialog.py:405 device_dialog.py:1401 device_dialog.py:2456
 msgid "Devices"
 msgstr ""
 
@@ -2141,7 +2176,7 @@ msgid "Devices that did not answer"
 msgstr ""
 
 #. Translators: Category names in the device tree.
-#: device_dialog.py:2457 device_dialog.py:2477
+#: device_dialog.py:2493 device_dialog.py:2513
 msgid "Diffuser"
 msgstr ""
 
@@ -2151,19 +2186,19 @@ msgid "Diffuser action. Press Enter or Space to execute."
 msgstr ""
 
 #. Translators: Error message: diffuser unreachable.
-#: meross_api.py:1775
+#: meross_api.py:1891
 msgid "Diffuser not reachable - possibly offline"
 msgstr ""
 
 #. Translators: Error message when a diffuser does not respond to the mode
 #. command.
-#: meross_api.py:1794
+#: meross_api.py:1910
 msgid "Diffuser unreachable - does not respond to the command"
 msgstr ""
 
 #. Translators: Error message when a diffuser does not respond to the on/off
 #. command.
-#: meross_api.py:1715
+#: meross_api.py:1831
 msgid "Diffuser unreachable - does not respond to the switch command"
 msgstr ""
 
@@ -2178,12 +2213,12 @@ msgid "Display control is not supported by this device"
 msgstr ""
 
 #. Translators: VeSync announcement: LED display on the device.
-#: change_detection.py:1083
+#: change_detection.py:1089
 msgid "Display off"
 msgstr ""
 
 #. Translators: VeSync announcement: LED display on the device.
-#: change_detection.py:1082
+#: change_detection.py:1088
 msgid "Display on"
 msgstr ""
 
@@ -2237,7 +2272,7 @@ msgstr ""
 
 #. Translators: Explanatory text in the Cozytouch tab. Leading line marks the
 #. platform as experimental.
-#: settings_panel.py:869
+#: settings_panel.py:883
 msgid ""
 "EXPERIMENTAL: the Cozytouch integration is reverse-engineered and has so far only been tested with one hot water heat pump (Austria Email Revolution Evo 3).\n"
 "Other Cozytouch devices (radiators, air conditioners) may be detected or presented incorrectly; individual functions can stop working without warning.\n"
@@ -2248,7 +2283,7 @@ msgstr ""
 
 #. Translators: Explanatory text in the Petlibro tab. The account note
 #. matters: Petlibro allows one sign-in per account at a time.
-#: settings_panel.py:948
+#: settings_panel.py:962
 msgid ""
 "EXPERIMENTAL: the Petlibro integration uses the cloud of the Petlibro app as the community has worked it out. Tested with the Air Smart Feeder (PLAF108) and the Dockstream 2 Cordless water fountain (PLWF116).\n"
 "\n"
@@ -2272,14 +2307,14 @@ msgid "Efficient"
 msgstr ""
 
 #. Translators: Validation error when email or password is missing.
-#: cozytouch_api.py:176 meross_api.py:575 petlibro_api.py:219
+#: cozytouch_api.py:176 meross_api.py:641 petlibro_api.py:219
 #: vesync_api.py:410
 msgid "Email and password required"
 msgstr ""
 
 #. Translators: Netatmo thermostat announcement: the time limit of a manual
 #. setting was removed.
-#: change_detection.py:676
+#: change_detection.py:682
 msgid "End time removed"
 msgstr ""
 
@@ -2297,7 +2332,7 @@ msgstr ""
 
 #. Translators: Spoken when the energy consumption could not be put together
 #. because of an error.
-#: __init__.py:1872
+#: __init__.py:1995
 msgid "Energy data could not be fetched"
 msgstr ""
 
@@ -2316,7 +2351,7 @@ msgid "Enter both times, or leave both empty to delete the window"
 msgstr ""
 
 #. Translators: Prompt and title of the device search dialog.
-#: device_dialog.py:1830
+#: device_dialog.py:1866
 msgid "Enter device name:"
 msgstr ""
 
@@ -2326,19 +2361,19 @@ msgid "Enter target temperature for {name}.\n"
 msgstr ""
 
 #. Translators: Help texts in the brightness dialog.
-#: device_dialog.py:3607
+#: device_dialog.py:3711
 msgid "Enter the brightness for {name}."
 msgstr ""
 
 #. Translators: Tooltip with the most important shortcuts for the device list.
-#: device_dialog.py:204
+#: device_dialog.py:206
 msgid ""
 "Enter/Space: execute action, arrow keys: navigate, F1: context help, F5: "
 "refresh, Ctrl+F: search, 1-9: jump to category, letters: quick search"
 msgstr ""
 
 #. Translators: Tooltip of the favorites list with keyboard shortcuts.
-#: device_dialog.py:235
+#: device_dialog.py:237
 msgid ""
 "Enter/Space: execute action, arrow keys: navigate, F1: help, F5: refresh, "
 "Ctrl+B: remove favorite"
@@ -2346,7 +2381,7 @@ msgstr ""
 
 #. Translators: Generic fallback when the status query for a single device
 #. fails.
-#: __init__.py:2606 device_dialog.py:2398
+#: __init__.py:2745 device_dialog.py:2434
 msgid "Error"
 msgstr ""
 
@@ -2371,33 +2406,33 @@ msgid "Error switching heating schedule: {error}"
 msgstr ""
 
 #. Translators: Error dialog when loading the device list.
-#: device_dialog.py:2397
+#: device_dialog.py:2433
 msgid "Error while loading: {error}"
 msgstr ""
 
 #. Translators: Generic error message with detail text.
-#: __init__.py:2515 dialog_netatmo.py:670
+#: __init__.py:2654 dialog_netatmo.py:670
 msgid "Error: {error}"
 msgstr ""
 
 #. Translators: Short error line in the status bar of the device menu.
-#: device_dialog.py:1363
+#: device_dialog.py:1394
 msgid "Error: {msg}"
 msgstr ""
 
 #. Translators: Column headers of the event view.
-#: dialog_history.py:258
+#: dialog_history.py:261
 msgid "Event"
 msgstr ""
 
 #. Translators: Error message when the Meross event loop does not start.
-#: meross_api.py:599
+#: meross_api.py:665
 msgid "Event loop could not be started"
 msgstr ""
 
 #. Translators: Error message when the background loop the Meross library
 #. needs is gone.
-#: meross_api.py:549
+#: meross_api.py:615
 msgid "Event loop not available"
 msgstr ""
 
@@ -2421,7 +2456,7 @@ msgstr ""
 
 #. Translators: One piece of the device help spoken with F1. The pieces are
 #. joined with ". ", so no full stop at the end.
-#: dialog_help.py:789
+#: dialog_help.py:792
 msgid "Expand channels for individual control"
 msgstr ""
 
@@ -2431,22 +2466,22 @@ msgid "Export as &CSV"
 msgstr ""
 
 #. Translators: Error message on CSV export.
-#: dialog_history.py:665
+#: dialog_history.py:666
 msgid "Export failed: {error}"
 msgstr ""
 
 #. Translators: Title of the file dialog for the CSV export.
-#: dialog_history.py:611
+#: dialog_history.py:612
 msgid "Export history as CSV"
 msgstr ""
 
 #. Translators: Title of the export success dialog.
-#: dialog_history.py:656
+#: dialog_history.py:657
 msgid "Export successful"
 msgstr ""
 
 #. Translators: Error message when the device does not have this fan level.
-#: vesync_devices.py:970 vesync_devices.py:1347
+#: vesync_devices.py:970 vesync_devices.py:1350
 msgid "Fan level {level} is not supported"
 msgstr ""
 
@@ -2462,7 +2497,7 @@ msgstr ""
 
 #. Translators: One piece of the device help spoken with F1. The pieces are
 #. joined with ". ", so no full stop at the end.
-#: dialog_help.py:589
+#: dialog_help.py:592
 msgid "Fan speed: {level}"
 msgstr ""
 
@@ -2472,7 +2507,7 @@ msgid "Fan speed: {level} - press Enter to change"
 msgstr ""
 
 #. Translators: Category names in the device tree.
-#: device_dialog.py:2579 device_dialog.py:2587
+#: device_dialog.py:2615 device_dialog.py:2623
 msgid "Fans"
 msgstr ""
 
@@ -2495,31 +2530,25 @@ msgstr ""
 
 #. Translators: Box in the notifications tab for faults of a platform
 #. (unreachable, answering only in part, back again).
-#: settings_panel.py:1083
+#: settings_panel.py:1097
 msgid "Faults"
 msgstr ""
 
 #. Translators (bestehende msgid)
-#: __init__.py:2172 __init__.py:2272 __init__.py:2346
+#: __init__.py:2311 __init__.py:2411 __init__.py:2485
 msgid "Favorite {number} is not assigned"
 msgstr ""
 
 #. Translators: The two options of the combo box that decides which tab the
 #. device menu opens on.
-#: settings_panel.py:459
+#: settings_panel.py:473
 msgid "Favorites"
 msgstr ""
 
 #. Translators: Accessible name of the favorites switch window field in the
 #. General tab of the settings.
-#: settings_panel.py:480
+#: settings_panel.py:494
 msgid "Favorites layer switching window in seconds"
-msgstr ""
-
-#. Translators: Label of the input field for how long a favorites layer digit
-#. may still be pressed a second time to switch.
-#: settings_panel.py:473
-msgid "Favorites layer: &switching press valid for (seconds):"
 msgstr ""
 
 #. Translators: History entry: food was given by hand (from here, the app or
@@ -2540,7 +2569,7 @@ msgid "Feed now - press Enter"
 msgstr ""
 
 #. Translators: Category names in the device tree.
-#: device_dialog.py:2633 device_dialog.py:2639
+#: device_dialog.py:2669 device_dialog.py:2675
 msgid "Feeders"
 msgstr ""
 
@@ -2572,17 +2601,17 @@ msgid "Feeding {amount}, waiting for the feeder..."
 msgstr ""
 
 #. Translators: Announced while the energy data is being fetched.
-#: __init__.py:1787
+#: __init__.py:1910
 msgid "Fetching energy data..."
 msgstr ""
 
 #. Translators: Label of the filter area in the history dialog.
-#: device_dialog.py:159 dialog_history.py:151
+#: device_dialog.py:161 dialog_history.py:151
 msgid "Filter"
 msgstr ""
 
 #. Translators: Tooltip for the filter control.
-#: device_dialog.py:161
+#: device_dialog.py:163
 msgid "Filter device list by type or status"
 msgstr ""
 
@@ -2616,7 +2645,7 @@ msgstr ""
 
 #. Translators: Accessible name of the filter warning field at the top of the
 #. dialog.
-#: device_dialog.py:120
+#: device_dialog.py:122
 msgid "Filter warning"
 msgstr ""
 
@@ -2642,14 +2671,9 @@ msgid ""
 "changed"
 msgstr ""
 
-#. Translators: Announcement of the selected filter.
-#: device_dialog.py:1661
-msgid "Filter: {filter}"
-msgstr ""
-
 #. Translators: One piece of the device help spoken with F1. The pieces are
 #. joined with ". ", so no full stop at the end.
-#: dialog_help.py:602
+#: dialog_help.py:605
 msgid "Filter: {percent}%"
 msgstr ""
 
@@ -2659,17 +2683,17 @@ msgid "Filter: {value}%"
 msgstr ""
 
 #. Translators: Prompt and title of the device search dialog.
-#: device_dialog.py:1830
+#: device_dialog.py:1866
 msgid "Find device"
 msgstr ""
 
 #. Translators: Accessible name of the search button in the device menu.
-#: device_dialog.py:288
+#: device_dialog.py:286
 msgid "Find devices"
 msgstr ""
 
 #. Translators: Firmware version of the device.
-#: device_dialog.py:2215 dialog_cozytouch.py:1060 dialog_petlibro.py:841
+#: device_dialog.py:2251 dialog_cozytouch.py:1060 dialog_petlibro.py:841
 msgid "Firmware version: {version}"
 msgstr ""
 
@@ -2709,7 +2733,7 @@ msgid "Food supply: sufficient"
 msgstr ""
 
 #. Translators: Announcement of a search hit.
-#: device_dialog.py:1898
+#: device_dialog.py:1934
 msgid "Found: {item}"
 msgstr ""
 
@@ -2739,7 +2763,7 @@ msgid "Frozen food"
 msgstr ""
 
 #. Translators: Category names in the device tree.
-#: device_dialog.py:2511 device_dialog.py:2532
+#: device_dialog.py:2547 device_dialog.py:2568
 msgid "Gateways"
 msgstr ""
 
@@ -2788,25 +2812,25 @@ msgstr ""
 
 #. Translators: Netatmo thermostat announcement: the boiler is currently
 #. heating.
-#: change_detection.py:685 history.py:1493
+#: change_detection.py:691 history.py:1493
 msgid "Heating active"
 msgstr ""
 
 #. Translators: Netatmo thermostat announcement: new heating mode (e.g.
 #. schedule, manual, away).
-#: change_detection.py:652
+#: change_detection.py:658
 msgid "Heating mode: {mode}"
 msgstr ""
 
 #. Translators: Combined info+action label in the device tree.
-#: device_dialog.py:3148 device_dialog.py:848 dialog_netatmo.py:745
+#: device_dialog.py:3187 device_dialog.py:858 dialog_netatmo.py:745
 #: dialog_netatmo.py:985 dialog_netatmo.py:494
 msgid "Heating mode: {mode} - press Enter to change"
 msgstr ""
 
 #. Translators: Netatmo thermostat announcement: the boiler is currently
 #. heating.
-#: change_detection.py:685 history.py:1495
+#: change_detection.py:691 history.py:1495
 msgid "Heating off"
 msgstr ""
 
@@ -2817,7 +2841,7 @@ msgstr ""
 
 #. Translators: Line in the device tree: the active heating schedule of a
 #. Netatmo thermostat. Enter switches to another one.
-#: device_dialog.py:3182
+#: device_dialog.py:3221
 msgid "Heating schedule: {name} - press Enter to switch"
 msgstr ""
 
@@ -2850,25 +2874,25 @@ msgstr ""
 #. Translators: Beginning of the "Heating:" line in the device tree. The line
 #. is found again by this text when its value is refreshed, so it has to be
 #. translated exactly like the line itself.
-#: device_dialog.py:1028 dialog_help.py:88
+#: device_dialog.py:1050 dialog_help.py:88
 msgid "Heating:"
 msgstr ""
 
 #. Translators: Boiler status in the device tree.
-#: device_dialog.py:1031 device_dialog.py:3102 dialog_netatmo.py:695
+#: device_dialog.py:1053 device_dialog.py:3141 dialog_netatmo.py:695
 #: dialog_netatmo.py:927 netatmo_api.py:400
 msgid "Heating: active"
 msgstr ""
 
 #. Translators: Boiler status in the device tree.
-#: device_dialog.py:1031 device_dialog.py:3102 dialog_netatmo.py:695
+#: device_dialog.py:1053 device_dialog.py:3141 dialog_netatmo.py:695
 #: dialog_netatmo.py:927 netatmo_api.py:400
 msgid "Heating: off"
 msgstr ""
 
 #. Translators: One piece of the device help spoken with F1. The pieces are
 #. joined with ". ", so no full stop at the end.
-#: device_dialog.py:2196 dialog_help.py:678 dialog_help.py:719
+#: device_dialog.py:2232 dialog_help.py:681 dialog_help.py:722
 msgid "Heating: {status}"
 msgstr ""
 
@@ -2879,22 +2903,22 @@ msgstr ""
 
 #. Translators: Detail of a measurement series in the history, one line per
 #. figure.
-#: dialog_history.py:562
+#: dialog_history.py:563
 msgid "Highest value: {value}"
 msgstr ""
 
 #. Translators: Confirmation after deleting the history.
-#: dialog_history.py:693
+#: dialog_history.py:694
 msgid "History deleted"
 msgstr ""
 
 #. Translators: Title of the detail dialog of a history entry.
-#: dialog_history.py:513
+#: dialog_history.py:514
 msgid "History entry details"
 msgstr ""
 
 #. Translators: Success message in the export dialog. {path} = file.
-#: dialog_history.py:653
+#: dialog_history.py:654
 msgid ""
 "History exported successfully.\n"
 "\n"
@@ -2902,12 +2926,12 @@ msgid ""
 msgstr ""
 
 #. Translators: Message after refreshing the history list.
-#: dialog_history.py:300
+#: dialog_history.py:303
 msgid "History refreshed"
 msgstr ""
 
 #. Translators: Netatmo heating mode (home).
-#: constants.py:37 netatmo_api.py:1584
+#: constants.py:37 netatmo_api.py:1593
 msgid "Home"
 msgstr ""
 
@@ -2917,7 +2941,7 @@ msgid "Home or room ID missing"
 msgstr ""
 
 #. Translators: Error message when toggling hot water production fails.
-#: __init__.py:2907 dialog_cozytouch.py:376
+#: __init__.py:3052 dialog_cozytouch.py:376
 msgid "Hot water could not be toggled"
 msgstr ""
 
@@ -2927,7 +2951,7 @@ msgid "Hot water heat pump"
 msgstr ""
 
 #. Translators: Category name in the device tree.
-#: device_dialog.py:2617
+#: device_dialog.py:2653
 msgid "Hot water heat pumps ({count})"
 msgstr ""
 
@@ -2952,7 +2976,7 @@ msgstr ""
 
 #. Translators: One piece of the device help spoken with F1. The pieces are
 #. joined with ". ", so no full stop at the end.
-#: dialog_help.py:557
+#: dialog_help.py:560
 msgid "Hot water supply: {percent}%"
 msgstr ""
 
@@ -2984,7 +3008,7 @@ msgid ""
 msgstr ""
 
 #. Translators: Category names in the device tree.
-#: device_dialog.py:2460 device_dialog.py:2471
+#: device_dialog.py:2496 device_dialog.py:2507
 msgid "Hubs"
 msgstr ""
 
@@ -2997,20 +3021,20 @@ msgstr ""
 #. Translators: Beginning of the "Humidity:" line in the device tree. The line
 #. is found again by this text when its value is refreshed, so it has to be
 #. translated exactly like the line itself.
-#: device_dialog.py:976 dialog_help.py:84
+#: device_dialog.py:998 dialog_help.py:84
 msgid "Humidity:"
 msgstr ""
 
 #. Translators: Line in the device tree. F1 finds its help by the beginning of
 #. this text, so it and the "Humidity:" in the help have to be translated the
 #. same way.
-#: device_dialog.py:983 device_dialog.py:2167 device_dialog.py:2240
-#: dialog_help.py:641 dialog_help.py:745
+#: device_dialog.py:1005 device_dialog.py:2203 device_dialog.py:2276
+#: dialog_help.py:644 dialog_help.py:748
 msgid "Humidity: {humidity}%"
 msgstr ""
 
 #. Translators: Tooltip for the filter warning threshold field.
-#: settings_panel.py:838
+#: settings_panel.py:852
 msgid ""
 "If an air purifier's remaining filter life drops to or below this "
 "percentage, a filter warning appears at the top of the device dialog and is "
@@ -3018,7 +3042,7 @@ msgid ""
 msgstr ""
 
 #. Translators: Tooltip for the favorites layer switching window.
-#: settings_panel.py:483
+#: settings_panel.py:497
 msgid ""
 "In the favorites layer a digit announces the status, and the same digit "
 "pressed again switches the device. This is how long after the announcement "
@@ -3034,7 +3058,7 @@ msgid ""
 msgstr ""
 
 #. Translators: Category names in the device tree.
-#: device_dialog.py:2512 device_dialog.py:2534
+#: device_dialog.py:2548 device_dialog.py:2570
 msgid "Indoor air"
 msgstr ""
 
@@ -3050,12 +3074,12 @@ msgstr ""
 
 #. Translators: Network error in plain words, spoken and shown in the status
 #. line.
-#: device_dialog.py:1353
+#: device_dialog.py:1384
 msgid "Internal connection error - please try again"
 msgstr ""
 
 #. Translators: Spoken message during the connection test in the settings.
-#: settings_panel.py:1556
+#: settings_panel.py:1626
 msgid "Invalid country code"
 msgstr ""
 
@@ -3066,17 +3090,17 @@ msgid "Invalid date or time. Expected as in the example: {example}"
 msgstr ""
 
 #. Translators: Error message for an unknown diffuser action.
-#: __init__.py:3039
+#: __init__.py:3184
 msgid "Invalid diffuser action: {action}"
 msgstr ""
 
 #. Translators: Validation error for invalid email syntax.
-#: settings_panel.py:1806
+#: settings_panel.py:1876
 msgid "Invalid email address"
 msgstr ""
 
 #. Translators: Error message when the fan level is not a number.
-#: vesync_devices.py:966 vesync_devices.py:1345
+#: vesync_devices.py:966 vesync_devices.py:1348
 msgid "Invalid fan level"
 msgstr ""
 
@@ -3101,7 +3125,7 @@ msgid "Invalid input - please enter minutes between 1 and 1440"
 msgstr ""
 
 #. Translators: Error message on non-numeric brightness input.
-#: device_dialog.py:3677
+#: device_dialog.py:3781
 msgid "Invalid input. Allowed: a number from 0 to 100."
 msgstr ""
 
@@ -3121,12 +3145,12 @@ msgid "Invalid time. Expected HH:MM, for example 07:00"
 msgstr ""
 
 #. Translators: Error message for a brightness value out of range.
-#: device_dialog.py:3637
+#: device_dialog.py:3741
 msgid "Invalid value: {value}. Allowed: 0 to 100."
 msgstr ""
 
 #. Translators: Error message for an invalid white tone name.
-#: meross_api.py:1944
+#: meross_api.py:2060
 msgid "Invalid white tone '{value}'. Valid values: {valid}"
 msgstr ""
 
@@ -3136,22 +3160,22 @@ msgid "Keep warm"
 msgstr ""
 
 #. Translators: Error message when a lamp does not respond to the command.
-#: meross_api.py:1856
+#: meross_api.py:1972
 msgid "Lamp unreachable - does not respond to the command"
 msgstr ""
 
 #. Translators: Error message: lamp unreachable.
-#: meross_api.py:1831
+#: meross_api.py:1947
 msgid "Lamp unreachable - possibly offline"
 msgstr ""
 
 #. Translators: Category names in the device tree.
-#: device_dialog.py:2456 device_dialog.py:2475
+#: device_dialog.py:2492 device_dialog.py:2511
 msgid "Lamps and LED strips"
 msgstr ""
 
 #. Translators: Filter option: only smart lamps.
-#: device_dialog.py:152
+#: device_dialog.py:154
 msgid "Lamps only"
 msgstr ""
 
@@ -3203,12 +3227,12 @@ msgstr ""
 
 #. Translators: Diagnostics: seconds since the last successful refresh of any
 #. platform. (It used to say "Meross" although every platform sets this time.)
-#: __init__.py:1967
+#: __init__.py:2090
 msgid "Last refresh {seconds} seconds ago"
 msgstr ""
 
 #. Translators: Heading of the change point list.
-#: dialog_history.py:588
+#: dialog_history.py:589
 msgid "Latest changes:"
 msgstr ""
 
@@ -3223,14 +3247,14 @@ msgid "Latest value"
 msgstr ""
 
 #. Translators: VeSync fan level announcement (e.g. "level 3").
-#: change_detection.py:1043 dialog_vesync.py:168 history.py:1642
+#: change_detection.py:1049 dialog_vesync.py:168 history.py:1642
 #: vesync_devices.py:727 vesync_devices.py:1163
 msgid "Level {level}"
 msgstr ""
 
 #. Translators: VeSync fan level announcement with a descriptive name (e.g.
 #. "level 1 (low)") for models with 3 levels.
-#: change_detection.py:1051
+#: change_detection.py:1057
 msgid "Level {level} ({label})"
 msgstr ""
 
@@ -3246,25 +3270,25 @@ msgstr ""
 
 #. Translators: Line in the device tree: the light colour set. Enter opens the
 #. selection.
-#: device_dialog.py:2957
+#: device_dialog.py:2996
 msgid "Light color: cool white (bright) - press Enter to change"
 msgstr ""
 
 #. Translators: Line in the device tree: the light colour set. Enter opens the
 #. selection.
-#: device_dialog.py:2950
+#: device_dialog.py:2989
 msgid "Light color: daylight (neutral) - press Enter to change"
 msgstr ""
 
 #. Translators: Line in the device tree: the light colour set. Enter opens the
 #. selection.
-#: device_dialog.py:2943
+#: device_dialog.py:2982
 msgid "Light color: warm white (cozy) - press Enter to change"
 msgstr ""
 
 #. Translators: Spray mode of a Meross diffuser (light).
-#: constants.py:69 device_dialog.py:2886 history.py:1365
-#: meross_devices.py:1032
+#: constants.py:69 device_dialog.py:2925 history.py:1365
+#: meross_devices.py:1066
 msgid "Light spray"
 msgstr ""
 
@@ -3285,12 +3309,12 @@ msgid "Light: {state} - press Enter to toggle"
 msgstr ""
 
 #. Translators: Spoken message during the connection test in the settings.
-#: settings_panel.py:1685
+#: settings_panel.py:1755
 msgid "Loading Cozytouch devices..."
 msgstr ""
 
 #. Translators: Spoken message during the connection test in the settings.
-#: settings_panel.py:1579
+#: settings_panel.py:1649
 msgid "Loading VeSync devices..."
 msgstr ""
 
@@ -3300,8 +3324,8 @@ msgid "Loading devices, please wait."
 msgstr ""
 
 #. Translators: Placeholder entry while the device list is loading.
-#: __init__.py:2454 device_dialog.py:397 device_dialog.py:407
-#: device_dialog.py:266 device_dialog.py:621 settings_panel.py:1317
+#: __init__.py:2593 device_dialog.py:407 device_dialog.py:417
+#: device_dialog.py:266 device_dialog.py:631 settings_panel.py:1331
 msgid "Loading devices..."
 msgstr ""
 
@@ -3316,20 +3340,19 @@ msgstr ""
 msgid "Loading heating schedules..."
 msgstr ""
 
-#. Translators: Short loading announcement on a filter/sort change.
-#: device_dialog.py:1652 device_dialog.py:1670 device_dialog.py:3706
-#: dialog_petlibro.py:1753
+#. Translators: Temporary label of the refresh button while loading.
+#: device_dialog.py:3809 dialog_petlibro.py:1753
 msgid "Loading..."
 msgstr ""
 
 #. Translators: Spoken while the add-on signs in to the platforms at startup.
-#: __init__.py:1155
+#: __init__.py:1262
 msgid "Logging in to {platforms}..."
 msgstr ""
 
 #. Translators: Spoken when the device menu is opened while the sign-in is
 #. still running.
-#: __init__.py:1640
+#: __init__.py:1763
 msgid "Login in progress..."
 msgstr ""
 
@@ -3339,7 +3362,7 @@ msgid "Low"
 msgstr ""
 
 #. Translators: Summary lines in the measurement detail dialog.
-#: dialog_history.py:558
+#: dialog_history.py:559
 msgid "Lowest value: {value}"
 msgstr ""
 
@@ -3450,25 +3473,25 @@ msgid "Medium"
 msgstr ""
 
 #. Translators: Explanatory text in the Meross tab.
-#: settings_panel.py:625
+#: settings_panel.py:639
 msgid ""
 "Meross account credentials.\n"
 "These are stored encrypted locally on this computer."
 msgstr ""
 
 #. Translators: Platform main node. Brand name, do not translate.
-#: device_dialog.py:2448
+#: device_dialog.py:2484
 msgid "Meross devices ({count})"
 msgstr ""
 
 #. Translators: Accessible name of the Meross email field in the Meross tab of
 #. the settings.
-#: settings_panel.py:639
+#: settings_panel.py:653
 msgid "Meross email address"
 msgstr ""
 
 #. Translators: Error message of the Meross connection test. {error}=detail.
-#: settings_panel.py:1338 settings_panel.py:1341
+#: settings_panel.py:1352 settings_panel.py:1355
 msgid "Meross error: {error}"
 msgstr ""
 
@@ -3479,7 +3502,7 @@ msgstr ""
 
 #. Translators: Name of the password field in the Meross tab of the settings.
 #. The add-on appends to it whether a password is already stored.
-#: settings_panel.py:652
+#: settings_panel.py:666
 msgid "Meross password"
 msgstr ""
 
@@ -3490,19 +3513,19 @@ msgid "Meross {name}: updates paused – cloud limit of this device reached"
 msgstr ""
 
 #. Translators: Success message of the Meross connection test. {count}=count.
-#: settings_panel.py:1326
+#: settings_panel.py:1340
 msgid "Meross: connected – {count} device(s)"
 msgstr ""
 
 #. Translators: Status line of the settings dialog. It is spoken and stays
 #. readable, so it is a sentence of its own.
-#: settings_panel.py:1814
+#: settings_panel.py:1884
 msgid "Meross: please enter a password"
 msgstr ""
 
 #. Translators: Status line of the settings dialog. It is spoken and stays
 #. readable, so it is a sentence of its own.
-#: settings_panel.py:1799
+#: settings_panel.py:1869
 msgid "Meross: please enter an email address"
 msgstr ""
 
@@ -3534,7 +3557,7 @@ msgid "Missed since signing in: {value}"
 msgstr ""
 
 #. Translators: Error message when the device does not know the chosen mode.
-#: vesync_devices.py:934 vesync_devices.py:1317
+#: vesync_devices.py:934 vesync_devices.py:1320
 msgid "Mode '{mode}' is not supported by this device"
 msgstr ""
 
@@ -3549,7 +3572,7 @@ msgid "Mode could not be set"
 msgstr ""
 
 #. Translators: Cozytouch announcement: new heating mode.
-#: change_detection.py:1480
+#: change_detection.py:1486
 msgid "Mode {mode}"
 msgstr ""
 
@@ -3559,8 +3582,8 @@ msgid "Mode: manual"
 msgstr ""
 
 #. Translators: VeSync announcement: new mode (auto/manual/sleep/turbo).
-#: change_detection.py:1020 cozytouch_devices.py:587 dialog_help.py:562
-#: dialog_help.py:584 dialog_help.py:672 netatmo_api.py:389
+#: change_detection.py:1026 cozytouch_devices.py:587 dialog_help.py:565
+#: dialog_help.py:587 dialog_help.py:675 netatmo_api.py:389
 #: vesync_devices.py:724 vesync_devices.py:1160
 msgid "Mode: {mode}"
 msgstr ""
@@ -3618,7 +3641,7 @@ msgid "Navigate with arrow keys, Enter to confirm, Escape to cancel."
 msgstr ""
 
 #. Translators: Usage hint in the light color dialog.
-#: device_dialog.py:3517
+#: device_dialog.py:3620
 msgid "Navigate with arrow keys, Enter to confirm."
 msgstr ""
 
@@ -3633,7 +3656,7 @@ msgid "Netatmo API or home ID missing"
 msgstr ""
 
 #. Translators: Explanatory text in the Netatmo tab. Mentions dev.netatmo.com.
-#: settings_panel.py:682
+#: settings_panel.py:696
 msgid ""
 "Netatmo OAuth2 credentials.\n"
 "Create an app at https://dev.netatmo.com and enter the client ID and secret here.\n"
@@ -3643,53 +3666,53 @@ msgid ""
 msgstr ""
 
 #. Translators: Title of the OAuth2 confirmation dialog.
-#: settings_panel.py:1379
+#: settings_panel.py:1399
 msgid "Netatmo authorization"
 msgstr ""
 
 #. Translators: Error message when the user declines the Netatmo authorization
 #. in the browser or Netatmo returns an error.
-#: netatmo_api.py:916
+#: netatmo_api.py:925
 msgid "Netatmo authorization denied: {error}"
 msgstr ""
 
 #. Translators: Accessible name of the Netatmo id field in the Netatmo tab of
 #. the settings.
-#: settings_panel.py:700
+#: settings_panel.py:714
 msgid "Netatmo client ID"
 msgstr ""
 
 #. Translators: Name of the password field in the Netatmo tab of the settings.
 #. The add-on appends to it whether a password is already stored.
-#: settings_panel.py:712
+#: settings_panel.py:726
 msgid "Netatmo client secret"
 msgstr ""
 
 #. Translators: Spoken message during the Netatmo authorisation in the
 #. settings.
-#: settings_panel.py:1432
+#: settings_panel.py:1463
 msgid "Netatmo connected"
 msgstr ""
 
 #. Translators: Announcement when the user cancels the OAuth2 flow.
-#: settings_panel.py:1396
+#: netatmo_api.py:921 settings_panel.py:1416 settings_panel.py:1473
 msgid "Netatmo connection cancelled"
 msgstr ""
 
 #. Translators: Accessible name of the Netatmo status label in the Netatmo tab
 #. of the settings.
-#: settings_panel.py:755
+#: settings_panel.py:769
 msgid "Netatmo connection status"
 msgstr ""
 
 #. Translators: Platform main node. Brand name, do not translate.
-#: device_dialog.py:2502
+#: device_dialog.py:2538
 msgid "Netatmo devices ({count})"
 msgstr ""
 
 #. Translators: Status line of the settings dialog after a failed Netatmo
 #. query.
-#: settings_panel.py:1441 settings_panel.py:1528 settings_panel.py:1531
+#: settings_panel.py:1481 settings_panel.py:1598 settings_panel.py:1601
 msgid "Netatmo error: {error}"
 msgstr ""
 
@@ -3699,13 +3722,13 @@ msgid "Netatmo favorites ({count})"
 msgstr ""
 
 #. Translators: Error message: Netatmo authorization expired.
-#: __init__.py:1948 netatmo_api.py:1026
+#: __init__.py:2071 netatmo_api.py:1035
 msgid "Netatmo login is no longer valid. Please reconnect in the settings."
 msgstr ""
 
 #. Translators: Accessible name of the Netatmo port field in the Netatmo tab
 #. of the settings.
-#: settings_panel.py:724
+#: settings_panel.py:738
 msgid "Netatmo redirect port"
 msgstr ""
 
@@ -3715,12 +3738,12 @@ msgid "Netatmo request limit reached – the add-on will try again later"
 msgstr ""
 
 #. Translators: Short hint for HTTP 5xx errors of the Netatmo API.
-#: netatmo_api.py:1115
+#: netatmo_api.py:1124
 msgid "Netatmo server temporarily unreachable"
 msgstr ""
 
 #. Translators: Error message: Netatmo server unreachable.
-#: netatmo_api.py:1032
+#: netatmo_api.py:1041
 msgid "Netatmo server temporarily unreachable (HTTP {code})"
 msgstr ""
 
@@ -3734,50 +3757,50 @@ msgstr ""
 
 #. Translators: Diagnostics: Netatmo token expired (auto-renewal happens on
 #. the next request).
-#: __init__.py:1960
+#: __init__.py:2083
 msgid "Netatmo token: expired, will be renewed on the next request"
 msgstr ""
 
 #. Translators: Diagnostics: Netatmo token remaining lifetime.
-#: __init__.py:1954
+#: __init__.py:2077
 msgid "Netatmo token: valid for another {minutes} minutes"
 msgstr ""
 
 #. Translators: Note after new Netatmo client data: the OAuth2 authorisation
 #. in the browser has to be granted again.
-#: __init__.py:1750
-msgid "Netatmo: authorise again with the Connect button in the settings"
+#: __init__.py:1873
+msgid "Netatmo: authorize again with the Connect button in the settings"
 msgstr ""
 
 #. Translators: Spoken message during the Netatmo authorisation in the
 #. settings.
-#: settings_panel.py:1426
+#: settings_panel.py:1457
 msgid "Netatmo: connected"
 msgstr ""
 
 #. Translators: Speech output on OAuth2 error.
-#: settings_panel.py:1445
+#: settings_panel.py:1485
 msgid "Netatmo: connection failed – {error}"
 msgstr ""
 
 #. Translators: Status line of the settings dialog. It is spoken and stays
 #. readable, so it is a sentence of its own.
-#: settings_panel.py:1835
+#: settings_panel.py:1905
 msgid "Netatmo: please enter client ID and secret"
 msgstr ""
 
 #. Translators: Spoken message during the connection test in the settings.
-#: settings_panel.py:1521
+#: settings_panel.py:1591
 msgid "Netatmo: {count} device(s)"
 msgstr ""
 
 #. Translators: Spoken message during the connection test in the settings.
-#: settings_panel.py:1514
+#: settings_panel.py:1584
 msgid "Netatmo: {count} device(s) found"
 msgstr ""
 
 #. Translators: Diagnostics: network considered offline.
-#: __init__.py:1934
+#: __init__.py:2057
 msgid "Network: offline (failed attempts: {count})"
 msgstr ""
 
@@ -3788,7 +3811,7 @@ msgstr ""
 
 #. Translators: Spoken after a login failed because of the network or the
 #. server. {seconds} = when it is tried again.
-#: __init__.py:1270
+#: __init__.py:1382
 msgid "New attempt in {seconds} seconds"
 msgstr ""
 
@@ -3799,13 +3822,13 @@ msgstr ""
 
 #. Translators: One piece of the device help spoken with F1. The pieces are
 #. joined with ". ", so no full stop at the end.
-#: dialog_help.py:700 netatmo_api.py:437
+#: dialog_help.py:703 netatmo_api.py:437
 msgid "Next change: {zone} ({temp}°C) at {time}"
 msgstr ""
 
 #. Translators: Status announcement: next schedule change without a known
 #. temperature (zone, time).
-#: dialog_help.py:704 netatmo_api.py:444
+#: dialog_help.py:707 netatmo_api.py:444
 msgid "Next change: {zone} at {time}"
 msgstr ""
 
@@ -3817,20 +3840,20 @@ msgstr ""
 #. Translators: Beginning of the "Next schedule change:" line in the device
 #. tree. The line is found again by this text when its value is refreshed, so
 #. it has to be translated exactly like the line itself.
-#: device_dialog.py:1080 dialog_help.py:114
+#: device_dialog.py:1102 dialog_help.py:114
 msgid "Next schedule change:"
 msgstr ""
 
 #. Translators: Line in the device tree. F1 finds its help by the beginning of
 #. this text, so it and the "Next schedule change:" in the help have to be
 #. translated the same way.
-#: device_dialog.py:1092 device_dialog.py:3131 dialog_netatmo.py:722
+#: device_dialog.py:1114 device_dialog.py:3170 dialog_netatmo.py:722
 #: dialog_netatmo.py:959
 msgid "Next schedule change: {zone} ({temp}°C) at {time}"
 msgstr ""
 
 #. Translators: Next schedule change without temperature.
-#: device_dialog.py:1095 device_dialog.py:3134 dialog_netatmo.py:727
+#: device_dialog.py:1117 device_dialog.py:3173 dialog_netatmo.py:727
 #: dialog_netatmo.py:965
 msgid "Next schedule change: {zone} at {time}"
 msgstr ""
@@ -3858,7 +3881,7 @@ msgstr ""
 
 #. Translators: VeSync Core 200S announcement: night light mode
 #. (on/off/dimmed).
-#: change_detection.py:1105
+#: change_detection.py:1111
 msgid "Night light {mode}"
 msgstr ""
 
@@ -3874,13 +3897,13 @@ msgstr ""
 
 #. Translators: Error message when VeSync was enabled but neither a token nor
 #. email/password are configured.
-#: __init__.py:1501
+#: __init__.py:1613
 msgid "No VeSync credentials configured"
 msgstr ""
 
 #. Translators: Shown when a measurement series has no change points in the
 #. selected period.
-#: dialog_history.py:600
+#: dialog_history.py:601
 msgid "No changes in the selected period"
 msgstr ""
 
@@ -3892,7 +3915,7 @@ msgstr ""
 
 #. Translators: Announced when a device currently provides no sensor/status
 #. data.
-#: __init__.py:2584 history.py:1333
+#: __init__.py:2723 history.py:1333
 msgid "No data"
 msgstr ""
 
@@ -3908,12 +3931,12 @@ msgstr ""
 
 #. Translators: Announced when the login succeeded but there are no devices in
 #. the account.
-#: __init__.py:1233 __init__.py:2502 device_dialog.py:2659
+#: __init__.py:1345 __init__.py:2641 device_dialog.py:2695
 msgid "No devices found"
 msgstr ""
 
 #. Translators: Status line text when no devices have been loaded yet.
-#: device_dialog.py:2012
+#: device_dialog.py:2048
 msgid "No devices loaded"
 msgstr ""
 
@@ -3923,12 +3946,12 @@ msgid "No drinks recorded on this day"
 msgstr ""
 
 #. Translators: Message when no energy data is available.
-#: __init__.py:1854
+#: __init__.py:1977
 msgid "No energy data available. Metering plugs must be connected."
 msgstr ""
 
 #. Translators: Message when no events match the filter.
-#: dialog_history.py:426
+#: dialog_history.py:427
 msgid "No events found"
 msgstr ""
 
@@ -3938,7 +3961,7 @@ msgid "No fan speed available"
 msgstr ""
 
 #. Translators (existing msgid from the favorites tab)
-#: __init__.py:2018 dialog_favorites.py:326
+#: __init__.py:2141 dialog_favorites.py:326
 msgid "No favorites yet – add them in the devices tab with Ctrl+B"
 msgstr ""
 
@@ -3949,19 +3972,19 @@ msgstr ""
 
 #. Translators: Network error in plain words, spoken and shown in the status
 #. line.
-#: device_dialog.py:1316
+#: device_dialog.py:1347
 msgid "No internet connection - DNS resolution failed"
 msgstr ""
 
 #. Translators: Network error in plain words, spoken and shown in the status
 #. line.
-#: device_dialog.py:1341
+#: device_dialog.py:1372
 msgid "No internet connection - server not responding"
 msgstr ""
 
 #. Translators: Network error in plain words, spoken and shown in the status
 #. line.
-#: device_dialog.py:1326
+#: device_dialog.py:1357
 msgid "No internet connection - server unreachable"
 msgstr ""
 
@@ -3971,12 +3994,12 @@ msgid "No meals planned"
 msgstr ""
 
 #. Translators: Message when no measurements match the filter.
-#: dialog_history.py:491
+#: dialog_history.py:492
 msgid "No measurements found"
 msgstr ""
 
 #. Translators: Diagnostics: no platform is enabled.
-#: __init__.py:1971
+#: __init__.py:2094
 msgid "No platform enabled"
 msgstr ""
 
@@ -3989,13 +4012,13 @@ msgid ""
 msgstr ""
 
 #. Translators: Error message when no OAuth refresh token is stored.
-#: netatmo_api.py:999
+#: netatmo_api.py:1008
 msgid "No refresh token available – please authorize again"
 msgstr ""
 
 #. Translators: Error message when the browser callback does not return within
 #. the timeout (e.g. browser window closed by the user).
-#: netatmo_api.py:924
+#: netatmo_api.py:933
 msgid "No response received from Netatmo. Timeout or browser window closed."
 msgstr ""
 
@@ -4005,13 +4028,13 @@ msgid "No selection available"
 msgstr ""
 
 #. Translators: Announced when the status line is empty.
-#: device_dialog.py:1466
+#: device_dialog.py:1497
 msgid "No status available"
 msgstr ""
 
 #. Translators: One piece of the device help spoken with F1. The pieces are
 #. joined with ". ", so no full stop at the end.
-#: dialog_help.py:753
+#: dialog_help.py:756
 msgid "No water detected"
 msgstr ""
 
@@ -4028,7 +4051,7 @@ msgstr ""
 
 #. Translators: Line in the device tree: the noise level measured by the
 #. Netatmo indoor module.
-#: device_dialog.py:2173
+#: device_dialog.py:2209
 msgid "Noise level: {noise} dB"
 msgstr ""
 
@@ -4043,7 +4066,7 @@ msgid "Not answering: {value}"
 msgstr ""
 
 #. Translators: Error message: no valid Netatmo access configured.
-#: netatmo_api.py:1052
+#: netatmo_api.py:1061
 msgid "Not authorized – please connect to Netatmo in the settings"
 msgstr ""
 
@@ -4053,22 +4076,22 @@ msgid "Not done - {reason}"
 msgstr ""
 
 #. Translators: Diagnostics: not logged in at all.
-#: __init__.py:1905 __init__.py:2013 __init__.py:2267 __init__.py:2342
-#: __init__.py:2434 __init__.py:2963 meross_api.py:730 meross_api.py:1187
-#: meross_api.py:1663 meross_api.py:1766 meross_api.py:1822 vesync_api.py:544
+#: __init__.py:2028 __init__.py:2136 __init__.py:2406 __init__.py:2481
+#: __init__.py:2573 __init__.py:3108 meross_api.py:802 meross_api.py:1259
+#: meross_api.py:1779 meross_api.py:1882 meross_api.py:1938 vesync_api.py:544
 #: vesync_api.py:680 vesync_api.py:816
 msgid "Not logged in"
 msgstr ""
 
 #. Translators: Network error in plain words, shown when no platform is signed
 #. in.
-#: device_dialog.py:1359
+#: device_dialog.py:1390
 msgid "Not logged in - please check settings"
 msgstr ""
 
 #. Translators: Spoken when the device menu is opened while no platform is
 #. signed in - the settings open instead.
-#: __init__.py:1647
+#: __init__.py:1770
 msgid "Not logged in – opening settings"
 msgstr ""
 
@@ -4079,7 +4102,7 @@ msgid "Not signed in yet - nothing has been polled."
 msgstr ""
 
 #. Translators: Hint text in the General tab.
-#: settings_panel.py:499
+#: settings_panel.py:513
 msgid ""
 "Note: Meross, Netatmo, VeSync, Cozytouch and Petlibro can be used individually or in combination.\n"
 "Disabled platforms are skipped during login.\n"
@@ -4089,13 +4112,13 @@ msgstr ""
 
 #. Translators: Accessible name of the explanatory text at the top of a
 #. settings tab.
-#: settings_panel.py:384
+#: settings_panel.py:398
 msgid "Notes"
 msgstr ""
 
 #. Translators: Label in front of the explanatory text at the top of a
 #. settings tab.
-#: settings_panel.py:377
+#: settings_panel.py:391
 msgid "Notes:"
 msgstr ""
 
@@ -4104,19 +4127,24 @@ msgstr ""
 msgid "Nothing changed"
 msgstr ""
 
+#. Translators: Tab name "Notifications".
+#: settings_panel.py:334
+msgid "Notificat&ions"
+msgstr ""
+
 #. Translators: Spray mode of a Meross diffuser (off).
-#: constants.py:73 constants.py:280 constants.py:576 device_dialog.py:2803
-#: device_dialog.py:1437 device_dialog.py:925 device_dialog.py:1243
-#: device_dialog.py:1127 device_dialog.py:1272 device_dialog.py:2860
-#: device_dialog.py:919 device_dialog.py:1214 dialog_cozytouch.py:1031
-#: dialog_cozytouch.py:982 dialog_help.py:512 dialog_help.py:551
-#: dialog_help.py:578 dialog_help.py:791 dialog_meross.py:58
-#: dialog_petlibro.py:835 dialog_petlibro.py:894 meross_devices.py:1029
+#: constants.py:73 constants.py:280 constants.py:576 device_dialog.py:2842
+#: device_dialog.py:1468 device_dialog.py:1153 device_dialog.py:1274
+#: device_dialog.py:947 device_dialog.py:1303 device_dialog.py:2899
+#: device_dialog.py:939 device_dialog.py:1244 dialog_cozytouch.py:1031
+#: dialog_cozytouch.py:982 dialog_help.py:515 dialog_help.py:554
+#: dialog_help.py:581 dialog_help.py:794 dialog_meross.py:58
+#: dialog_petlibro.py:835 dialog_petlibro.py:894 meross_devices.py:1063
 msgid "Off"
 msgstr ""
 
 #. Translators: Tooltip explanation of the external changes checkbox.
-#: settings_panel.py:1036
+#: settings_panel.py:1050
 msgid ""
 "Off, and nothing below is announced, whichever platform it belongs to. On, "
 "and the settings below decide what is worth hearing."
@@ -4135,27 +4163,27 @@ msgid "Off-peak tariff active"
 msgstr ""
 
 #. Translators: State of a single sensor on a Meross hub.
-#: device_dialog.py:2116 device_dialog.py:2803 device_dialog.py:2858
-#: meross_devices.py:1596
+#: device_dialog.py:2152 device_dialog.py:2842 device_dialog.py:1151
+#: device_dialog.py:2897 device_dialog.py:937 meross_devices.py:1630
 msgid "Offline"
 msgstr ""
 
 #. Translators: Filter option: show only offline devices.
-#: device_dialog.py:148
+#: device_dialog.py:150
 msgid "Offline only"
 msgstr ""
 
 #. Translators: Names of the offline devices in the status summary.
-#: __init__.py:2549
+#: __init__.py:2688
 msgid "Offline: {names}."
 msgstr ""
 
 #. Translators: Night light state (on).
-#: constants.py:278 device_dialog.py:2803 device_dialog.py:1437
-#: device_dialog.py:925 device_dialog.py:1243 device_dialog.py:1127
-#: device_dialog.py:1272 device_dialog.py:2860 device_dialog.py:919
-#: device_dialog.py:1214 dialog_cozytouch.py:1017 dialog_cozytouch.py:982
-#: dialog_help.py:512 dialog_help.py:551 dialog_help.py:578 dialog_help.py:791
+#: constants.py:278 device_dialog.py:2842 device_dialog.py:1468
+#: device_dialog.py:1153 device_dialog.py:1274 device_dialog.py:947
+#: device_dialog.py:1303 device_dialog.py:2899 device_dialog.py:939
+#: device_dialog.py:1244 dialog_cozytouch.py:1017 dialog_cozytouch.py:982
+#: dialog_help.py:515 dialog_help.py:554 dialog_help.py:581 dialog_help.py:794
 #: dialog_petlibro.py:835 dialog_petlibro.py:894
 msgid "On"
 msgstr ""
@@ -4167,17 +4195,17 @@ msgid "On (scheduled)"
 msgstr ""
 
 #. Translators: State of a single sensor on a Meross hub.
-#: device_dialog.py:2116
+#: device_dialog.py:2152
 msgid "Online"
 msgstr ""
 
 #. Translators: Filter option: show only online devices.
-#: device_dialog.py:146
+#: device_dialog.py:148
 msgid "Online only"
 msgstr ""
 
 #. Translators: Accessible name of the history button in the device menu.
-#: device_dialog.py:305
+#: device_dialog.py:303
 msgid "Open history"
 msgstr ""
 
@@ -4187,13 +4215,13 @@ msgid "Open settings"
 msgstr ""
 
 #. Translators: Accessible name of the platform status button.
-#: device_dialog.py:316
+#: device_dialog.py:314
 msgid "Open the platform status"
 msgstr ""
 
 #. Translators: Netatmo announcement: the thermostat detected an open window
 #. (sudden temperature drop).
-#: change_detection.py:720 dialog_help.py:689 history.py:1489
+#: change_detection.py:726 dialog_help.py:692 history.py:1489
 msgid "Open window detected"
 msgstr ""
 
@@ -4207,39 +4235,39 @@ msgstr ""
 #. Translators: Beginning of the "Open window:" line in the device tree. The
 #. line is found again by this text when its value is refreshed, so it has to
 #. be translated exactly like the line itself.
-#: device_dialog.py:1070 dialog_help.py:109
+#: device_dialog.py:1092 dialog_help.py:109
 msgid "Open window:"
 msgstr ""
 
 #. Translators: Note about a detected open window.
-#: device_dialog.py:1073 device_dialog.py:3117 dialog_netatmo.py:709
+#: device_dialog.py:1095 device_dialog.py:3156 dialog_netatmo.py:709
 #: dialog_netatmo.py:944
 msgid "Open window: detected (heating paused)"
 msgstr ""
 
 #. Translators: Status while the browser is opened for OAuth2.
-#: settings_panel.py:1405
+#: settings_panel.py:1432
 msgid "Opening browser for Netatmo authorization..."
 msgstr ""
 
 #. Translators: Spoken message during the Netatmo authorisation in the
 #. settings.
-#: settings_panel.py:1410
+#: settings_panel.py:1436
 msgid "Opening browser. Please sign in to Netatmo and authorize."
 msgstr ""
 
 #. Translators: Spoken when the device menu opens.
-#: __init__.py:1678
+#: __init__.py:1801
 msgid "Opening device overview..."
 msgstr ""
 
 #. Translators: Description of the script in the NVDA input gestures dialog.
-#: __init__.py:1631
+#: __init__.py:1743 __init__.py:613
 msgid "Opens the Smart Home Control menu"
 msgstr ""
 
 #. Translators: Description of the script in the NVDA input gestures dialog.
-#: __init__.py:1765
+#: __init__.py:1888 __init__.py:621
 msgid "Opens the Smart Home settings"
 msgstr ""
 
@@ -4249,12 +4277,12 @@ msgid "Operating mode: {mode} - press Enter to change"
 msgstr ""
 
 #. Translators: Cozytouch announcement: hot water operation switched on/off.
-#: change_detection.py:1467 cozytouch_devices.py:590
+#: change_detection.py:1473 cozytouch_devices.py:590
 msgid "Operation off"
 msgstr ""
 
 #. Translators: Cozytouch announcement: hot water operation switched on/off.
-#: change_detection.py:1467 cozytouch_devices.py:590
+#: change_detection.py:1473 cozytouch_devices.py:590
 msgid "Operation on"
 msgstr ""
 
@@ -4280,12 +4308,12 @@ msgid "Orange tones"
 msgstr ""
 
 #. Translators: VeSync tower fan announcement: oscillation.
-#: change_detection.py:1064
+#: change_detection.py:1070
 msgid "Oscillation off"
 msgstr ""
 
 #. Translators: VeSync tower fan announcement: oscillation.
-#: change_detection.py:1063
+#: change_detection.py:1069
 msgid "Oscillation on"
 msgstr ""
 
@@ -4322,14 +4350,14 @@ msgstr ""
 
 #. Translators: One piece of the device help spoken with F1. The pieces are
 #. joined with ". ", so no full stop at the end.
-#: dialog_help.py:612
+#: dialog_help.py:615
 msgid "Oscillation: {status}"
 msgstr ""
 
 #. Translators: Category names in the device tree.
-#: device_dialog.py:2461 device_dialog.py:2513 device_dialog.py:2580
-#: device_dialog.py:2635 device_dialog.py:2589 device_dialog.py:2643
-#: device_dialog.py:2538 device_dialog.py:2479
+#: device_dialog.py:2497 device_dialog.py:2549 device_dialog.py:2616
+#: device_dialog.py:2671 device_dialog.py:2625 device_dialog.py:2679
+#: device_dialog.py:2574 device_dialog.py:2515
 msgid "Other devices"
 msgstr ""
 
@@ -4339,8 +4367,14 @@ msgid "Outdoor module"
 msgstr ""
 
 #. Translators: Compact outlet label with the outlet number.
-#: meross_devices.py:693 meross_devices.py:1573
+#: meross_devices.py:693 meross_devices.py:1607
 msgid "Outlet {number}"
+msgstr ""
+
+#. Translators: Label of the period filter in the history. & marks the
+#. accelerator.
+#: dialog_history.py:176
+msgid "P&eriod:"
 msgstr ""
 
 #. Translators: Status announcement: particulate matter PM2.5.
@@ -4381,14 +4415,19 @@ msgid ""
 " per cubic meter."
 msgstr ""
 
+#. Translators: Label of the password input field (Meross).
+#: settings_panel.py:659
+msgid "Pass&word:"
+msgstr ""
+
 #. Translators: Validation error for a too short password.
-#: settings_panel.py:1821
+#: settings_panel.py:1891
 msgid "Password too short (min. 6 characters)"
 msgstr ""
 
 #. Translators: Period and number of readings in the detail dialog. {period} =
 #. from-to, {count} = number of stored readings.
-#: dialog_history.py:581
+#: dialog_history.py:582
 msgid "Period: {period}"
 msgstr ""
 
@@ -4403,13 +4442,13 @@ msgid "Pet mode"
 msgstr ""
 
 #. Translators: Label of the email field for Petlibro.
-#: settings_panel.py:965
+#: settings_panel.py:979
 msgid "Petlibro &email:"
 msgstr ""
 
 #. Translators: Group box for the Petlibro notifications. Brand name plus the
 #. experimental marker.
-#: settings_panel.py:1229
+#: settings_panel.py:1243
 msgid "Petlibro (experimental)"
 msgstr ""
 
@@ -4421,18 +4460,18 @@ msgstr ""
 
 #. Translators: Platform main node. Brand name, do not translate; the
 #. parenthesis marks the platform as experimental.
-#: device_dialog.py:2628
+#: device_dialog.py:2664
 msgid "Petlibro devices, experimental ({count})"
 msgstr ""
 
 #. Translators: Accessible name of the Petlibro email field.
-#: settings_panel.py:969
+#: settings_panel.py:983
 msgid "Petlibro email address"
 msgstr ""
 
 #. Translators: Error message of the Petlibro connection test. {error} =
 #. detail.
-#: settings_panel.py:1770
+#: settings_panel.py:1840
 msgid "Petlibro error: {error}"
 msgstr ""
 
@@ -4442,13 +4481,13 @@ msgid "Petlibro favorites ({count})"
 msgstr ""
 
 #. Translators: Label of the password field for Petlibro.
-#: settings_panel.py:974
+#: settings_panel.py:988
 msgid "Petlibro pass&word:"
 msgstr ""
 
 #. Translators: Name of the password field in the Petlibro tab. The add-on
 #. appends to it whether a password is already stored.
-#: settings_panel.py:980
+#: settings_panel.py:994
 msgid "Petlibro password"
 msgstr ""
 
@@ -4463,7 +4502,7 @@ msgstr ""
 
 #. Translators: Success message of the Petlibro connection test. {count} =
 #. number of devices.
-#: settings_panel.py:1759
+#: settings_panel.py:1829
 msgid "Petlibro: connected – {count} device(s)"
 msgstr ""
 
@@ -4474,7 +4513,7 @@ msgstr ""
 
 #. Translators: Status line of the settings dialog. It is spoken and stays
 #. readable, so it is a sentence of its own.
-#: settings_panel.py:1912
+#: settings_panel.py:1982
 msgid "Petlibro: invalid email address"
 msgstr ""
 
@@ -4490,7 +4529,7 @@ msgstr ""
 
 #. Translators: Status line of the settings dialog. It is spoken and stays
 #. readable, so it is a sentence of its own.
-#: settings_panel.py:1919
+#: settings_panel.py:1989
 msgid "Petlibro: please enter a password"
 msgstr ""
 
@@ -4514,9 +4553,8 @@ msgid ""
 "Planned meals: none today - press Enter for the meals of the feeding plan"
 msgstr ""
 
-#. Translators: Column headers of the event view.
-#: dialog_history.py:257 dialog_platform_status.py:158
-#: dialog_platform_status.py:164 history.py:1154
+#. Translators: Column headers of the device view in the platform status.
+#: dialog_platform_status.py:158 dialog_platform_status.py:164 history.py:1154
 msgid "Platform"
 msgstr ""
 
@@ -4543,37 +4581,37 @@ msgid "Please choose a temperature"
 msgstr ""
 
 #. Translators: Validation hint: not yet connected via OAuth2.
-#: settings_panel.py:1455
+#: settings_panel.py:1517
 msgid "Please connect to Netatmo first"
 msgstr ""
 
 #. Translators: Spoken message during the connection test in the settings.
-#: settings_panel.py:1458
+#: settings_panel.py:1520
 msgid "Please connect to Netatmo first (OAuth2)"
 msgstr ""
 
 #. Translators: Validation error in the Cozytouch tab.
-#: settings_panel.py:1660
+#: settings_panel.py:1730
 msgid "Please enter Cozytouch email and password"
 msgstr ""
 
 #. Translators: Validation error in the Meross tab.
-#: settings_panel.py:1290
+#: settings_panel.py:1304
 msgid "Please enter Meross email and password"
 msgstr ""
 
 #. Translators: Validation error in the Netatmo OAuth2 tab.
-#: settings_panel.py:1365
+#: settings_panel.py:1385
 msgid "Please enter Netatmo client ID and secret"
 msgstr ""
 
 #. Translators: Validation error in the Petlibro tab.
-#: settings_panel.py:1730
+#: settings_panel.py:1800
 msgid "Please enter Petlibro email and password"
 msgstr ""
 
 #. Translators: Validation error in the VeSync tab.
-#: settings_panel.py:1546
+#: settings_panel.py:1616
 msgid "Please enter VeSync email and password"
 msgstr ""
 
@@ -4585,35 +4623,35 @@ msgstr ""
 
 #. Translators: Spoken message during the Netatmo authorisation in the
 #. settings.
-#: settings_panel.py:1368
+#: settings_panel.py:1388
 msgid "Please enter client ID and secret"
 msgstr ""
 
 #. Translators: Spoken message during the connection test in the settings.
-#: settings_panel.py:1293 settings_panel.py:1547 settings_panel.py:1661
-#: settings_panel.py:1731
+#: settings_panel.py:1307 settings_panel.py:1617 settings_panel.py:1731
+#: settings_panel.py:1801
 msgid "Please enter email and password"
 msgstr ""
 
 #. Translators: Message when an action is triggered while the previous one is
 #. still running.
-#: device_dialog.py:541 device_dialog.py:3702 dialog_petlibro.py:1370
+#: device_dialog.py:551 device_dialog.py:3805 dialog_petlibro.py:1370
 msgid "Please wait - the previous action is still running"
 msgstr ""
 
 #. Translators: Category names in the device tree.
-#: device_dialog.py:2455 device_dialog.py:2473
+#: device_dialog.py:2491 device_dialog.py:2509
 msgid "Plugs"
 msgstr ""
 
 #. Translators: Filter option: only smart plugs.
-#: device_dialog.py:150
+#: device_dialog.py:152
 msgid "Plugs only"
 msgstr ""
 
 #. Translators: Error when starting the local OAuth callback server because
 #. the port is in use by another program. {port} = port number.
-#: netatmo_api.py:876
+#: netatmo_api.py:878
 msgid ""
 "Port {port} is in use. Choose a different Netatmo port in the settings (and "
 "register it at dev.netatmo.com as well), or close the program blocking it. "
@@ -4629,48 +4667,48 @@ msgstr ""
 #. Translators: Beginning of the "Power:" line in the device tree. The line is
 #. found again by this text when its value is refreshed, so it has to be
 #. translated exactly like the line itself.
-#: device_dialog.py:931 dialog_help.py:166
+#: device_dialog.py:953 dialog_help.py:166
 msgid "Power:"
 msgstr ""
 
 #. Translators: One piece of the device help spoken with F1. The pieces are
 #. joined with ". ", so no full stop at the end.
-#: device_dialog.py:2312 dialog_help.py:519 dialog_help.py:798
+#: device_dialog.py:2348 dialog_help.py:522 dialog_help.py:801
 msgid "Power: {power} W"
 msgstr ""
 
 #. Translators: Line in the device tree. F1 finds its help by the beginning of
 #. this text, so it and the "Power:" in the help have to be translated the
 #. same way.
-#: device_dialog.py:938 device_dialog.py:2811
+#: device_dialog.py:960 device_dialog.py:2850
 msgid "Power: {value} W"
 msgstr ""
 
 #. Translators: Status announcement: thermostat is pre-heating.
-#: dialog_help.py:686 netatmo_api.py:416
+#: dialog_help.py:689 netatmo_api.py:416
 msgid "Pre-heating active"
 msgstr ""
 
 #. Translators: Netatmo announcement: pre-heating has finished.
-#: change_detection.py:711
+#: change_detection.py:717
 msgid "Pre-heating finished"
 msgstr ""
 
 #. Translators: Netatmo announcement: the thermostat is pre-heating for an
 #. upcoming target temperature increase.
-#: change_detection.py:707
+#: change_detection.py:713
 msgid "Pre-heating started"
 msgstr ""
 
 #. Translators: Beginning of the "Pre-heating:" line in the device tree. The
 #. line is found again by this text when its value is refreshed, so it has to
 #. be translated exactly like the line itself.
-#: device_dialog.py:1060 dialog_help.py:103
+#: device_dialog.py:1082 dialog_help.py:103
 msgid "Pre-heating:"
 msgstr ""
 
 #. Translators: Note that the thermostat is pre-heating.
-#: device_dialog.py:1063 device_dialog.py:3110 dialog_netatmo.py:702
+#: device_dialog.py:1085 device_dialog.py:3149 dialog_netatmo.py:702
 #: dialog_netatmo.py:936
 msgid "Pre-heating: active"
 msgstr ""
@@ -4684,12 +4722,12 @@ msgstr ""
 
 #. Translators: One piece of the device help spoken with F1. The pieces are
 #. joined with ". ", so no full stop at the end.
-#: dialog_help.py:812
+#: dialog_help.py:815
 msgid "Press Enter to expand or collapse"
 msgstr ""
 
 #. Translators: Hint in the device tree how the user can retry after an error.
-#: device_dialog.py:1379
+#: device_dialog.py:1410
 msgid "Press F5 to retry"
 msgstr ""
 
@@ -4742,7 +4780,7 @@ msgid "Quiet"
 msgstr ""
 
 #. Translators: Error message for invalid RGB values.
-#: meross_api.py:1878
+#: meross_api.py:1994
 msgid "RGB values must be between 0 and 255"
 msgstr ""
 
@@ -4754,14 +4792,14 @@ msgstr ""
 #. Translators: Beginning of the "Radio signal:" line in the device tree. The
 #. line is found again by this text when its value is refreshed, so it has to
 #. be translated exactly like the line itself.
-#: device_dialog.py:1050 dialog_help.py:98
+#: device_dialog.py:1072 dialog_help.py:98
 msgid "Radio signal:"
 msgstr ""
 
 #. Translators: Line in the device tree: radio signal of a Netatmo device.
 #. {level} = weak, medium, good or very good. F1 finds its help by the
 #. beginning of this text.
-#: device_dialog.py:1053 device_dialog.py:2210
+#: device_dialog.py:1075 device_dialog.py:2246
 msgid "Radio signal: {level}"
 msgstr ""
 
@@ -4772,30 +4810,25 @@ msgstr ""
 
 #. Translators: One piece of the device help spoken with F1. The pieces are
 #. joined with ". ", so no full stop at the end.
-#: device_dialog.py:2177 dialog_help.py:656
+#: device_dialog.py:2213 dialog_help.py:659
 msgid "Rain: {rain} mm"
-msgstr ""
-
-#. Translators: Label for the optional rated capacity of the hot water tank.
-#: settings_panel.py:908
-msgid "Rated &capacity (liters, 0 = off):"
 msgstr ""
 
 #. Translators: Accessible name of the Cozytouch capacity field in the
 #. Cozytouch tab of the settings.
-#: settings_panel.py:914
+#: settings_panel.py:928
 msgid "Rated capacity of the hot water tank in liters"
 msgstr ""
 
 #. Translators: Detail of a measurement series in the history, one line per
 #. figure.
-#: dialog_history.py:585
+#: dialog_history.py:586
 msgid "Readings stored: {count}"
 msgstr ""
 
 #. Translators: Confirmation prompt before deleting the history. {events} =
 #. number of events, {measurements} = number of measurement change points.
-#: dialog_history.py:679
+#: dialog_history.py:680
 msgid ""
 "Really delete the entire history?\n"
 "\n"
@@ -4828,27 +4861,27 @@ msgid "Reddish"
 msgstr ""
 
 #. Translators: Label of the port field for the local OAuth2 callback.
-#: settings_panel.py:718
-msgid "Redirect &port:"
+#: settings_panel.py:732
+msgid "Redi&rect port:"
 msgstr ""
 
 #. Translators: Accessible name of the refresh button in the device menu.
-#: device_dialog.py:296
+#: device_dialog.py:294
 msgid "Refresh devices"
 msgstr ""
 
 #. Translators: Message after a manual refresh.
-#: device_dialog.py:3780
+#: device_dialog.py:3883
 msgid "Refreshed - {online} devices online"
 msgstr ""
 
 #. Translators: Message after a manual refresh with duration.
-#: device_dialog.py:3776
+#: device_dialog.py:3879
 msgid "Refreshed in {seconds}s - {online} devices online"
 msgstr ""
 
 #. Translators: Status while a manual refresh is running.
-#: device_dialog.py:3711
+#: device_dialog.py:3814
 msgid "Refreshing..."
 msgstr ""
 
@@ -4878,13 +4911,13 @@ msgstr ""
 
 #. Translators: VeSync purifier warning: remaining filter life low (in
 #. percent). Replace the filter soon.
-#: change_detection.py:1141
+#: change_detection.py:1147
 msgid "Replace filter soon, remaining life {percent} percent"
 msgstr ""
 
 #. Translators: Warning banner at the top of the dialog: affected purifiers
 #. and remaining filter life. Prompt to replace the filter.
-#: device_dialog.py:1501
+#: device_dialog.py:1532
 msgid "Replace filter: {list}"
 msgstr ""
 
@@ -4937,7 +4970,7 @@ msgstr ""
 
 #. Translators: Room category in the device tree. {room} = room name from the
 #. Netatmo app.
-#: device_dialog.py:2527
+#: device_dialog.py:2563
 msgid "Room {room}"
 msgstr ""
 
@@ -4947,9 +4980,16 @@ msgstr ""
 msgid "Rose"
 msgstr ""
 
-#. Translators: Button opens the settings dialog (Smart Home).
+#. Translators: Button opens the settings dialog (Smart Home). No "(Alt+E)" in
+#. the label: the accelerator comes from the "&" and NVDA announces it by
+#. itself - the bracket was read out on top.
 #: device_dialog.py:325
-msgid "S&ettings (Alt+E)"
+msgid "S&ettings"
+msgstr ""
+
+#. Translators: Label before the start tab selection.
+#: settings_panel.py:466
+msgid "S&how on open:"
 msgstr ""
 
 #. Translators: Button in the meals dialog: skip the selected meal for today
@@ -4959,7 +4999,7 @@ msgid "S&kip today"
 msgstr ""
 
 #. Translators: Label for the sort selection in the device overview.
-#: device_dialog.py:166
+#: device_dialog.py:168
 msgid "S&ort order:"
 msgstr ""
 
@@ -4996,7 +5036,7 @@ msgstr ""
 
 #. Translators: Netatmo thermostat announcement: the schedule switched to a
 #. different zone (e.g. day -> night).
-#: change_detection.py:662
+#: change_detection.py:668
 msgid "Schedule zone: {zone}"
 msgstr ""
 
@@ -5012,30 +5052,30 @@ msgstr ""
 
 #. Translators: Button for opening the device search (shortcut in
 #. parentheses).
-#: device_dialog.py:286
+#: device_dialog.py:284
 msgid "Sear&ch (Ctrl+F)"
 msgstr ""
 
 #. Translators: Message when the search is cancelled.
-#: device_dialog.py:1838
+#: device_dialog.py:1874
 msgid "Search cancelled"
 msgstr ""
 
 #. Translators: Security error message when the OAuth2 CSRF state parameter
 #. does not match. Should only happen on attack attempts.
-#: netatmo_api.py:934
+#: netatmo_api.py:943
 msgid "Security error: state parameter does not match (CSRF protection)"
 msgstr ""
 
 #. Translators: Stand-in name for a sensor on a Meross hub that reports no
 #. name of its own.
-#: device_dialog.py:2112
+#: device_dialog.py:2148
 msgid "Sensor"
 msgstr ""
 
 #. Translators: One piece of the device help spoken with F1. The pieces are
 #. joined with ". ", so no full stop at the end.
-#: dialog_help.py:748 dialog_help.py:757
+#: dialog_help.py:751 dialog_help.py:760
 msgid "Sensor - display only"
 msgstr ""
 
@@ -5052,7 +5092,7 @@ msgid "Sensor, near"
 msgstr ""
 
 #. Translators: Filter option: only sensors (temperature, water, etc.).
-#: device_dialog.py:155
+#: device_dialog.py:157
 msgid "Sensors only"
 msgstr ""
 
@@ -5081,7 +5121,7 @@ msgstr ""
 
 #. Translators: Line in the device tree for a lamp whose brightness is not
 #. known yet. Enter opens the input dialog.
-#: device_dialog.py:2929
+#: device_dialog.py:2968
 msgid "Set brightness - press Enter to open"
 msgstr ""
 
@@ -5095,7 +5135,7 @@ msgstr ""
 
 #. Translators: Line in the device tree for a lamp with no colour set yet.
 #. Enter opens the colour picker.
-#: device_dialog.py:3000
+#: device_dialog.py:3039
 msgid "Set color - press Enter to open"
 msgstr ""
 
@@ -5106,7 +5146,7 @@ msgstr ""
 
 #. Translators: Line in the device tree for a lamp in colour mode: Enter
 #. switches to white.
-#: device_dialog.py:2963
+#: device_dialog.py:3002
 msgid "Set light color (white) - press Enter to open"
 msgstr ""
 
@@ -5166,24 +5206,19 @@ msgid "Set thermostat"
 msgstr ""
 
 #. Translators: Explanatory text at the top of the notifications tab.
-#: settings_panel.py:1012
+#: settings_panel.py:1026
 msgid ""
 "Sets which external changes NVDA announces, and which faults. The choice applies to all devices of that platform.\n"
 "Note: only sections for platforms enabled in the \"General\" tab are shown as active."
 msgstr ""
 
 #. Translators: Success message after saving the settings.
-#: settings_panel.py:2285
+#: settings_panel.py:2379
 msgid "Settings saved"
 msgstr ""
 
-#. Translators: Label before the start tab selection.
-#: settings_panel.py:452
-msgid "Show on &open:"
-msgstr ""
-
 #. Translators: Tooltip of the history button.
-#: device_dialog.py:308
+#: device_dialog.py:306
 msgid "Shows the history of all switch actions and sensor readings"
 msgstr ""
 
@@ -5196,7 +5231,7 @@ msgid ""
 msgstr ""
 
 #. Translators: Tooltip of the platform status button.
-#: device_dialog.py:320
+#: device_dialog.py:318
 msgid "Shows which platforms had a fault and which devices did not answer"
 msgstr ""
 
@@ -5214,7 +5249,7 @@ msgstr ""
 
 #. Translators: Category name in the NVDA input gestures dialog. Brand name,
 #. do not translate.
-#: __init__.py:279 manifest.ini:summary
+#: __init__.py:336 __init__.py:655 manifest.ini:summary
 msgid "Smart Home Control"
 msgstr ""
 
@@ -5234,56 +5269,51 @@ msgid ""
 msgstr ""
 
 #. Translators: Title of the main window with the device overview.
-#: device_dialog.py:67 device_dialog.py:1993
+#: device_dialog.py:67 device_dialog.py:2029
 msgid "Smart home devices"
 msgstr ""
 
 #. Translators: Window title with online counter.
-#: device_dialog.py:2000
+#: device_dialog.py:2036
 msgid "Smart home devices ({online}/{total} online)"
 msgstr ""
 
 #. Translators: Title of the window that lists every device with its status
 #. (the status command pressed twice).
-#: __init__.py:2525
+#: __init__.py:2664
 msgid "Smart home status"
 msgstr ""
 
 #. Translators: One piece of the device help spoken with F1. The pieces are
 #. joined with ". ", so no full stop at the end.
-#: dialog_help.py:761
+#: dialog_help.py:764
 msgid "Smart hub - manages sensors"
 msgstr ""
 
 #. Translators: Accessible name of the sort order combo box in the device
 #. menu.
-#: device_dialog.py:181
+#: device_dialog.py:183
 msgid "Sort order"
 msgstr ""
 
-#. Translators: Announcement of the selected sort order.
-#: device_dialog.py:1679
-msgid "Sorted: {sort}"
-msgstr ""
-
 #. Translators: VeSync announcement: sounds (the device's beeps).
-#: change_detection.py:1074 dialog_vesync.py:203
+#: change_detection.py:1080 dialog_vesync.py:203
 msgid "Sounds on"
 msgstr ""
 
 #. Translators: Column headers of the event view.
-#: dialog_history.py:258 history.py:1163
+#: dialog_history.py:261 history.py:1163
 msgid "Source"
 msgstr ""
 
 #. Translators: One piece of the device help spoken with F1. The pieces are
 #. joined with ". ", so no full stop at the end.
-#: dialog_help.py:776
+#: dialog_help.py:779
 msgid "Spray mode: {mode}"
 msgstr ""
 
 #. Translators: The following texts describe actions in the device history.
-#: device_dialog.py:2894 history.py:1367
+#: device_dialog.py:2933 history.py:1367
 msgid "Spray off"
 msgstr ""
 
@@ -5329,7 +5359,7 @@ msgid "State: {value}"
 msgstr ""
 
 #. Translators: Accessible name of the status bar in the device menu.
-#: device_dialog.py:276 dialog_platform_status.py:122 settings_panel.py:326
+#: device_dialog.py:274 dialog_platform_status.py:122 settings_panel.py:340
 msgid "Status"
 msgstr ""
 
@@ -5342,82 +5372,83 @@ msgstr ""
 #. Translators: Beginning of the "Status:" line in the device tree. The line
 #. is found again by this text when its value is refreshed, so it has to be
 #. translated exactly like the line itself.
-#: device_dialog.py:908 device_dialog.py:1125 device_dialog.py:1210
-#: device_dialog.py:1242 device_dialog.py:1270 dialog_help.py:162
+#: device_dialog.py:918 device_dialog.py:1147 device_dialog.py:1237
+#: device_dialog.py:1273 device_dialog.py:1301 dialog_help.py:162
 msgid "Status:"
 msgstr ""
 
 #. Translators: Line in the device tree. F1 finds its help by the beginning of
 #. this text, so it and the "Status:" in the help have to be translated the
 #. same way.
-#: device_dialog.py:2257
+#: device_dialog.py:2293
 msgid "Status: WATER ALARM"
 msgstr ""
 
 #. Translators: Netatmo status display "Connected" / "Not connected".
-#: device_dialog.py:2223 settings_panel.py:749 settings_panel.py:1427
+#: device_dialog.py:2259 settings_panel.py:763 settings_panel.py:1458
 msgid "Status: connected"
 msgstr ""
 
 #. Translators: Line in the device tree. F1 finds its help by the beginning of
 #. this text, so it and the "Status:" in the help have to be translated the
 #. same way.
-#: device_dialog.py:2245
+#: device_dialog.py:2281
 msgid "Status: no data"
 msgstr ""
 
 #. Translators: Line in the device tree. F1 finds its help by the beginning of
 #. this text, so it and the "Status:" in the help have to be translated the
 #. same way.
-#: device_dialog.py:2257
+#: device_dialog.py:2293
 msgid "Status: no water"
 msgstr ""
 
 #. Translators: Netatmo status display "Connected" / "Not connected".
-#: settings_panel.py:749
+#: settings_panel.py:763
 msgid "Status: not connected"
 msgstr ""
 
 #. Translators: Operating state in the device tree.
-#: device_dialog.py:2302 dialog_vesync.py:1071 dialog_vesync.py:929
+#: device_dialog.py:2338 dialog_vesync.py:1071 dialog_vesync.py:929
 msgid "Status: off"
 msgstr ""
 
 #. Translators: Line in the device tree. F1 finds its help by the beginning of
 #. this text, so it and the "Status:" in the help have to be translated the
 #. same way.
-#: device_dialog.py:2227 device_dialog.py:2878 device_dialog.py:2149
-#: device_dialog.py:2278 dialog_cozytouch.py:901 dialog_help.py:527
-#: dialog_help.py:549 dialog_help.py:576 dialog_help.py:631 dialog_help.py:735
-#: dialog_petlibro.py:799 dialog_vesync.py:897
+#: device_dialog.py:2263 device_dialog.py:2917 device_dialog.py:942
+#: device_dialog.py:2185 device_dialog.py:2314 dialog_cozytouch.py:901
+#: dialog_help.py:513 dialog_help.py:530 dialog_help.py:552 dialog_help.py:579
+#: dialog_help.py:634 dialog_help.py:738 dialog_petlibro.py:799
+#: dialog_vesync.py:897
 msgid "Status: offline"
 msgstr ""
 
 #. Translators: Operating state in the device tree.
-#: device_dialog.py:2302 dialog_vesync.py:1071 dialog_vesync.py:929
+#: device_dialog.py:2338 dialog_vesync.py:1071 dialog_vesync.py:929
 msgid "Status: on"
 msgstr ""
 
 #. Translators: Line in the device tree. F1 finds its help by the beginning of
 #. this text, so it and the "Status:" in the help have to be translated the
 #. same way.
-#: device_dialog.py:2278
+#: device_dialog.py:2314
 msgid "Status: online"
 msgstr ""
 
 #. Translators: Line in the device tree. F1 finds its help by the beginning of
 #. this text, so it and the "Status:" in the help have to be translated the
 #. same way.
-#: device_dialog.py:2296
+#: device_dialog.py:2332
 msgid "Status: unknown"
 msgstr ""
 
 #. Translators: Line in the device tree: whether the device is switched on. It
 #. has to keep the beginning it is found by.
-#: device_dialog.py:925 device_dialog.py:1243 device_dialog.py:2804
-#: device_dialog.py:2861 device_dialog.py:2881 device_dialog.py:920
-#: device_dialog.py:1127 device_dialog.py:1272 device_dialog.py:1215
-#: dialog_help.py:512 dialog_help.py:551 dialog_help.py:578 dialog_help.py:791
+#: device_dialog.py:1274 device_dialog.py:2843 device_dialog.py:2900
+#: device_dialog.py:2920 device_dialog.py:940 device_dialog.py:947
+#: device_dialog.py:1154 device_dialog.py:1303 device_dialog.py:1246
+#: dialog_help.py:515 dialog_help.py:554 dialog_help.py:581 dialog_help.py:794
 msgid "Status: {status}"
 msgstr ""
 
@@ -5495,8 +5526,8 @@ msgid "Strong red"
 msgstr ""
 
 #. Translators: Spray mode of a Meross diffuser (strong).
-#: constants.py:71 device_dialog.py:2890 history.py:1366
-#: meross_devices.py:1035
+#: constants.py:71 device_dialog.py:2929 history.py:1366
+#: meross_devices.py:1069
 msgid "Strong spray"
 msgstr ""
 
@@ -5522,7 +5553,7 @@ msgid "Switch action. Press Enter or Space to turn on or off."
 msgstr ""
 
 #. Translators: Action entry for switching the heating schedule.
-#: device_dialog.py:3169 dialog_netatmo.py:757 dialog_netatmo.py:996
+#: device_dialog.py:3208 dialog_netatmo.py:757 dialog_netatmo.py:996
 #: dialog_netatmo.py:581
 msgid "Switch heating schedule"
 msgstr ""
@@ -5550,12 +5581,12 @@ msgstr ""
 
 #. Translators: Line in the device tree for a lamp in white mode: Enter
 #. switches to colour.
-#: device_dialog.py:3004
+#: device_dialog.py:3043
 msgid "Switch to color mode - press Enter to open"
 msgstr ""
 
 #. Translators: Line in the device tree: Enter puts the lamp into white mode.
-#: device_dialog.py:2971
+#: device_dialog.py:3010
 msgid "Switch to white mode - press Enter to open"
 msgstr ""
 
@@ -5570,7 +5601,7 @@ msgid "Switched on"
 msgstr ""
 
 #. Translators: Error message when toggling a favorite fails.
-#: __init__.py:2335
+#: __init__.py:2474
 msgid "Switching failed: {error}"
 msgstr ""
 
@@ -5590,7 +5621,7 @@ msgid "Target temperature set"
 msgstr ""
 
 #. Translators: Cozytouch announcement: new target temperature in degrees.
-#: change_detection.py:1474
+#: change_detection.py:1480
 msgid "Target temperature {temp} degrees"
 msgstr ""
 
@@ -5605,14 +5636,14 @@ msgid "Target temperature: {temp} degrees - press Enter to change"
 msgstr ""
 
 #. Translators: Netatmo thermostat announcement: new target temperature in °C.
-#: change_detection.py:641 device_dialog.py:2186 dialog_help.py:560
+#: change_detection.py:647 device_dialog.py:2222 dialog_help.py:563
 #: dialog_netatmo.py:295
 msgid "Target temperature: {temp}°C"
 msgstr ""
 
 #. Translators: One piece of the device help spoken with F1. The pieces are
 #. joined with ". ", so no full stop at the end.
-#: dialog_help.py:670 netatmo_api.py:369
+#: dialog_help.py:673 netatmo_api.py:369
 msgid "Target: {temp}°C"
 msgstr ""
 
@@ -5631,7 +5662,7 @@ msgstr ""
 #. Translators: An air fryer accepted a temperature change and did not carry
 #. it out. {value} = the temperature the appliance is still set to, with its
 #. unit.
-#: change_detection.py:890
+#: change_detection.py:896
 msgid "Temperature not applied, the appliance stays at {value}"
 msgstr ""
 
@@ -5643,7 +5674,7 @@ msgid ""
 msgstr ""
 
 #. Translators: Category names in the device tree.
-#: device_dialog.py:2458 device_dialog.py:2467
+#: device_dialog.py:2494 device_dialog.py:2503
 msgid "Temperature sensors"
 msgstr ""
 
@@ -5655,13 +5686,13 @@ msgstr ""
 #. Translators: Beginning of the "Temperature:" line in the device tree. The
 #. line is found again by this text when its value is refreshed, so it has to
 #. be translated exactly like the line itself.
-#: device_dialog.py:966 dialog_help.py:79
+#: device_dialog.py:988 dialog_help.py:79
 msgid "Temperature:"
 msgstr ""
 
 #. Translators: Measured temperature in the device tree.
-#: device_dialog.py:970 device_dialog.py:2165 device_dialog.py:2238
-#: dialog_help.py:635 dialog_help.py:616 dialog_help.py:740
+#: device_dialog.py:992 device_dialog.py:2201 device_dialog.py:2274
+#: dialog_help.py:638 dialog_help.py:619 dialog_help.py:743
 #: dialog_vesync.py:1110 vesync_devices.py:1175
 msgid "Temperature: {temp}°C"
 msgstr ""
@@ -5672,82 +5703,67 @@ msgstr ""
 msgid "Temperature: {value}"
 msgstr ""
 
-#. Translators: "Test Cozytouch connection" button.
-#: settings_panel.py:928
-msgid "Test Cozytouch &connection"
-msgstr ""
-
 #. Translators: Accessible name of the Cozytouch test button in the Cozytouch
 #. tab of the settings.
-#: settings_panel.py:932
+#: settings_panel.py:946
 msgid "Test Cozytouch connection"
 msgstr ""
 
 #. Translators: Accessible name of the Meross test button in the Meross tab of
 #. the settings.
-#: settings_panel.py:663
+#: settings_panel.py:677
 msgid "Test Meross connection"
 msgstr ""
 
 #. Translators: Accessible name of the Netatmo test button in the Netatmo tab
 #. of the settings.
-#: settings_panel.py:762
+#: settings_panel.py:776
 msgid "Test Netatmo connection"
 msgstr ""
 
-#. Translators: "Test Petlibro connection" button.
-#: settings_panel.py:988
-msgid "Test Petlibro &connection"
-msgstr ""
-
 #. Translators: Accessible name of the Petlibro test button.
-#: settings_panel.py:991
+#: settings_panel.py:1005
 msgid "Test Petlibro connection"
-msgstr ""
-
-#. Translators: "Test VeSync connection" button.
-#: settings_panel.py:850
-msgid "Test VeSync &connection"
 msgstr ""
 
 #. Translators: Accessible name of the VeSync test button in the VeSync tab of
 #. the settings.
-#: settings_panel.py:853
+#: settings_panel.py:867
 msgid "Test VeSync connection"
 msgstr ""
 
 #. Translators: Spoken message during the connection test in the settings.
-#: settings_panel.py:1668
+#: settings_panel.py:1738
 msgid "Testing Cozytouch connection..."
 msgstr ""
 
 #. Translators: Status while the connection test is running.
-#: settings_panel.py:1299
+#: settings_panel.py:1313
 msgid "Testing Meross connection..."
 msgstr ""
 
 #. Translators: Spoken message during the connection test in the settings.
-#: settings_panel.py:1469
+#: settings_panel.py:1533
 msgid "Testing Netatmo connection..."
 msgstr ""
 
 #. Translators: Spoken message during the connection test in the settings.
-#: settings_panel.py:1474
+#: settings_panel.py:1538
 msgid "Testing Netatmo..."
 msgstr ""
 
 #. Translators: Status while the Petlibro connection test runs.
-#: settings_panel.py:1737
+#: settings_panel.py:1807
 msgid "Testing Petlibro connection..."
 msgstr ""
 
 #. Translators: Spoken message during the connection test in the settings.
-#: settings_panel.py:1563
+#: settings_panel.py:1633
 msgid "Testing VeSync connection..."
 msgstr ""
 
 #. Translators: Confirmation dialog before the OAuth2 browser flow.
-#: settings_panel.py:1375
+#: settings_panel.py:1395
 msgid ""
 "The Netatmo sign-in now opens in the browser.\n"
 "\n"
@@ -5834,19 +5850,19 @@ msgstr ""
 
 #. Translators: Spoken when the settings are opened while they are open
 #. already.
-#: __init__.py:1708 device_dialog.py:3807
+#: __init__.py:1831 device_dialog.py:3910
 msgid "The settings are already open"
 msgstr ""
 
 #. Translators: Error when a temperature outside the appliance's range was
 #. entered. {low}/{high} = the permitted values.
-#: vesync_devices.py:1857 vesync_devices.py:1995
+#: vesync_devices.py:1860 vesync_devices.py:1998
 msgid "The temperature has to be between {low} and {high}"
 msgstr ""
 
 #. Translators: Error when a cooking time outside the permitted range was
 #. entered. {low}/{high} = the permitted values in minutes.
-#: vesync_devices.py:1864 vesync_devices.py:2004
+#: vesync_devices.py:1867 vesync_devices.py:2007
 msgid "The time has to be between {low} and {high} minutes"
 msgstr ""
 
@@ -5861,7 +5877,7 @@ msgid "The windows of one day must not overlap"
 msgstr ""
 
 #. Translators: Question after a failed login. {platform} = brand name.
-#: settings_panel.py:2372
+#: settings_panel.py:2466
 msgid ""
 "The {platform} login was refused.\n"
 "\n"
@@ -5879,7 +5895,7 @@ msgid "Thermostat relay"
 msgstr ""
 
 #. Translators: Category names in the device tree.
-#: device_dialog.py:2510 device_dialog.py:2530
+#: device_dialog.py:2546 device_dialog.py:2566
 msgid "Thermostats"
 msgstr ""
 
@@ -5889,7 +5905,7 @@ msgid "Thursday"
 msgstr ""
 
 #. Translators: Column headers of the event view.
-#: dialog_history.py:257 dialog_platform_status.py:164 history.py:1154
+#: dialog_history.py:260 dialog_platform_status.py:164 history.py:1154
 msgid "Time"
 msgstr ""
 
@@ -5907,12 +5923,12 @@ msgstr ""
 
 #. Translators: Network error in plain words, spoken and shown in the status
 #. line.
-#: device_dialog.py:1347
+#: device_dialog.py:1378
 msgid "Timeout - please try again"
 msgstr ""
 
 #. Translators: Error message on a refresh timeout.
-#: device_dialog.py:3732
+#: device_dialog.py:3835
 msgid "Timeout – please try again"
 msgstr ""
 
@@ -5947,7 +5963,7 @@ msgid "Today's programmed heating time windows of the hot water heat pump."
 msgstr ""
 
 #. Translators: Tooltip for the rated capacity field.
-#: settings_panel.py:917
+#: settings_panel.py:931
 msgid ""
 "Total rated tank capacity in liters (e.g. 300). Used to estimate an "
 "approximate liter amount from the hot water percentage. 0 = no liter "
@@ -6035,15 +6051,15 @@ msgid "Turn tower fan oscillation on or off. Press Enter or Space to toggle."
 msgstr ""
 
 #. Translators: Action entry for switching on/off. {name} = device name.
-#: device_dialog.py:1133 device_dialog.py:1248 device_dialog.py:1295
-#: device_dialog.py:2834 device_dialog.py:2908 device_dialog.py:821
+#: device_dialog.py:1160 device_dialog.py:1279 device_dialog.py:1326
+#: device_dialog.py:2873 device_dialog.py:2947 device_dialog.py:831
 #: dialog_vesync.py:1118
 msgid "Turn {name} off"
 msgstr ""
 
 #. Translators: Action entry for switching on/off. {name} = device name.
-#: device_dialog.py:1133 device_dialog.py:1248 device_dialog.py:1295
-#: device_dialog.py:2834 device_dialog.py:2908 device_dialog.py:821
+#: device_dialog.py:1160 device_dialog.py:1279 device_dialog.py:1326
+#: device_dialog.py:2873 device_dialog.py:2947 device_dialog.py:831
 #: dialog_vesync.py:1118
 msgid "Turn {name} on"
 msgstr ""
@@ -6055,7 +6071,7 @@ msgid "Turquoise"
 msgstr ""
 
 #. Translators: Tooltip for the country code field.
-#: settings_panel.py:819
+#: settings_panel.py:833
 msgid ""
 "Two-letter country code (ISO 3166-1 alpha-2). Examples: DE, AT, CH, US, GB, "
 "FR. Automatically determines the VeSync server region (EU or US)."
@@ -6067,24 +6083,24 @@ msgid "Type"
 msgstr ""
 
 #. Translators: Short hint for an unexpected response of the Netatmo API.
-#: netatmo_api.py:1119
+#: netatmo_api.py:1128
 msgid "Unexpected response from the Netatmo server"
 msgstr ""
 
 #. Translators: Name shown for a favourite whose device is unknown.
-#: dialog_favorites.py:258 dialog_history.py:384 dialog_netatmo.py:320
+#: dialog_favorites.py:258 dialog_history.py:387 dialog_netatmo.py:320
 #: history.py:1301 history.py:1247 history.py:1248 history.py:1058
-#: meross_api.py:1721 meross_devices.py:1042
+#: meross_api.py:1837 meross_devices.py:1076
 msgid "Unknown"
 msgstr ""
 
 #. Translators: Unknown diffuser spray mode.
-#: meross_devices.py:1038
+#: meross_devices.py:1072
 msgid "Unknown ({mode})"
 msgstr ""
 
 #. Translators: Placeholder when the device name cannot be determined.
-#: meross_api.py:350 meross_api.py:356 netatmo_api.py:96
+#: meross_api.py:426 meross_api.py:432 netatmo_api.py:96
 msgid "Unknown device"
 msgstr ""
 
@@ -6095,37 +6111,8 @@ msgstr ""
 
 #. Translators: Name of a Netatmo heating schedule that has no name in the
 #. Netatmo app.
-#: netatmo_api.py:1324
+#: netatmo_api.py:1333
 msgid "Unnamed schedule"
-msgstr ""
-
-#. Translators: Checkbox label for enabling the Cozytouch platform (Atlantic /
-#. Austria Email hot water heat pumps). Marked as experimental - only one
-#. device model has been tested so far.
-#: settings_panel.py:425
-msgid "Use &Cozytouch (Atlantic, Austria Email) - experimental"
-msgstr ""
-
-#. Translators: Checkbox label for enabling the Meross platform.
-#: settings_panel.py:402
-msgid "Use &Meross"
-msgstr ""
-
-#. Translators: Checkbox label for enabling the Netatmo platform.
-#: settings_panel.py:409
-msgid "Use &Netatmo"
-msgstr ""
-
-#. Translators: Checkbox label for enabling the Petlibro platform (pet feeders
-#. and water fountains). Marked as experimental.
-#: settings_panel.py:433
-msgid "Use &Petlibro (feeders, water fountains) - experimental"
-msgstr ""
-
-#. Translators: Checkbox label for enabling the VeSync platform (covers
-#. Levoit, Cosori, Etekcity).
-#: settings_panel.py:416
-msgid "Use &VeSync (Levoit, Cosori, Etekcity)"
 msgstr ""
 
 #. Translators: Checkbox label without a known default duration.
@@ -6138,8 +6125,37 @@ msgstr ""
 msgid "Use &default duration ({minutes} minutes)"
 msgstr ""
 
+#. Translators: Checkbox label for enabling the Cozytouch platform (Atlantic /
+#. Austria Email hot water heat pumps). Marked as experimental - only one
+#. device model has been tested so far.
+#: settings_panel.py:439
+msgid "Use Co&zytouch (Atlantic, Austria Email) - experimental"
+msgstr ""
+
+#. Translators: Checkbox label for enabling the Meross platform.
+#: settings_panel.py:416
+msgid "Use M&eross"
+msgstr ""
+
+#. Translators: Checkbox label for enabling the Netatmo platform.
+#: settings_panel.py:423
+msgid "Use Ne&tatmo"
+msgstr ""
+
+#. Translators: Checkbox label for enabling the Petlibro platform (pet feeders
+#. and water fountains). Marked as experimental.
+#: settings_panel.py:447
+msgid "Use Petli&bro (feeders, water fountains) - experimental"
+msgstr ""
+
+#. Translators: Checkbox label for enabling the VeSync platform (covers
+#. Levoit, Cosori, Etekcity).
+#: settings_panel.py:430
+msgid "Use VeS&ync (Levoit, Cosori, Etekcity)"
+msgstr ""
+
 #. Translators: Label of the email field for VeSync.
-#: settings_panel.py:788
+#: settings_panel.py:802
 msgid "V&eSync email:"
 msgstr ""
 
@@ -6149,7 +6165,7 @@ msgid "Valid: 5 to 30 degrees in 0.5°C steps.\n"
 msgstr ""
 
 #. Translators: Explanation in the dialog that sets the brightness.
-#: device_dialog.py:3610
+#: device_dialog.py:3714
 msgid "Value between 0 (off) and 100 (maximum brightness)."
 msgstr ""
 
@@ -6166,7 +6182,7 @@ msgid "VeSync API: invalid JSON response: {error}"
 msgstr ""
 
 #. Translators: Explanatory text in the VeSync tab.
-#: settings_panel.py:777
+#: settings_panel.py:791
 msgid ""
 "VeSync account credentials (e.g. Levoit, Cosori, Etekcity).\n"
 "Currently supported: Levoit Core 200S/300S/400S/500S/600S air purifiers and Levoit tower fans.\n"
@@ -6175,7 +6191,7 @@ msgstr ""
 
 #. Translators: Accessible name of the VeSync country field in the VeSync tab
 #. of the settings.
-#: settings_panel.py:817
+#: settings_panel.py:831
 msgid "VeSync country code"
 msgstr ""
 
@@ -6197,18 +6213,18 @@ msgid "VeSync device not found"
 msgstr ""
 
 #. Translators: Platform main node. Brand name, do not translate.
-#: device_dialog.py:2571
+#: device_dialog.py:2607
 msgid "VeSync devices ({count})"
 msgstr ""
 
 #. Translators: Accessible name of the VeSync email field in the VeSync tab of
 #. the settings.
-#: settings_panel.py:793
+#: settings_panel.py:807
 msgid "VeSync email address"
 msgstr ""
 
 #. Translators: Generic VeSync error message with detail text.
-#: dialog_vesync.py:40 settings_panel.py:1640 settings_panel.py:1643
+#: dialog_vesync.py:40 settings_panel.py:1710 settings_panel.py:1713
 msgid "VeSync error: {error}"
 msgstr ""
 
@@ -6219,7 +6235,7 @@ msgstr ""
 
 #. Translators: Accessible name of the VeSync filter threshold field in the
 #. VeSync tab of the settings.
-#: settings_panel.py:835
+#: settings_panel.py:849
 msgid "VeSync filter warning threshold in percent"
 msgstr ""
 
@@ -6234,13 +6250,13 @@ msgid "VeSync login failed: {msg}"
 msgstr ""
 
 #. Translators: Label of the password field for VeSync.
-#: settings_panel.py:798
+#: settings_panel.py:812
 msgid "VeSync pass&word:"
 msgstr ""
 
 #. Translators: Name of the password field in the VeSync tab of the settings.
 #. The add-on appends to it whether a password is already stored.
-#: settings_panel.py:805
+#: settings_panel.py:819
 msgid "VeSync password"
 msgstr ""
 
@@ -6257,14 +6273,14 @@ msgid "VeSync: child lock could not be toggled"
 msgstr ""
 
 #. Translators: Spoken message during the connection test in the settings.
-#: settings_panel.py:1628
+#: settings_panel.py:1698
 msgid "VeSync: connected – {count} device(s)"
 msgstr ""
 
 #. Translators: Result of the connection test when the account holds devices
 #. the add-on does not support. {supported}/{total} = number of devices,
 #. {types} = model designations, comma separated.
-#: settings_panel.py:1621
+#: settings_panel.py:1691
 msgid ""
 "VeSync: connected – {supported} of {total} device(s) supported. Not shown: "
 "{types}"
@@ -6272,19 +6288,19 @@ msgstr ""
 
 #. Translators: Status line of the settings dialog. It is spoken and stays
 #. readable, so it is a sentence of its own.
-#: settings_panel.py:1875
+#: settings_panel.py:1945
 msgid "VeSync: country code must be two letters"
 msgstr ""
 
 #. Translators: Error message after a refused display command, shown to the
 #. user.
-#: vesync_devices.py:1001 vesync_devices.py:1402
+#: vesync_devices.py:1001 vesync_devices.py:1405
 msgid "VeSync: display switch command failed"
 msgstr ""
 
 #. Translators: Error message after a refused fan level change, shown to the
 #. user.
-#: vesync_devices.py:977 vesync_devices.py:1352
+#: vesync_devices.py:977 vesync_devices.py:1355
 msgid "VeSync: fan level {level} could not be set"
 msgstr ""
 
@@ -6295,17 +6311,17 @@ msgstr ""
 
 #. Translators: Status line of the settings dialog. It is spoken and stays
 #. readable, so it is a sentence of its own.
-#: settings_panel.py:1859
+#: settings_panel.py:1929
 msgid "VeSync: invalid email address"
 msgstr ""
 
 #. Translators: Error message after a refused mode change, shown to the user.
-#: vesync_devices.py:950 vesync_devices.py:1323
+#: vesync_devices.py:950 vesync_devices.py:1326
 msgid "VeSync: mode '{mode}' could not be set"
 msgstr ""
 
 #. Translators: Error message after a refused mute command, shown to the user.
-#: vesync_devices.py:1387
+#: vesync_devices.py:1390
 msgid "VeSync: mute toggle failed"
 msgstr ""
 
@@ -6317,47 +6333,47 @@ msgstr ""
 
 #. Translators: Error message after a refused oscillation command, shown to
 #. the user.
-#: vesync_devices.py:1370
+#: vesync_devices.py:1373
 msgid "VeSync: oscillation could not be toggled"
 msgstr ""
 
 #. Translators: Status line of the settings dialog. It is spoken and stays
 #. readable, so it is a sentence of its own.
-#: settings_panel.py:1867
+#: settings_panel.py:1937
 msgid "VeSync: please enter a password"
 msgstr ""
 
 #. Translators: Status line of the settings dialog. It is spoken and stays
 #. readable, so it is a sentence of its own.
-#: settings_panel.py:1851
+#: settings_panel.py:1921
 msgid "VeSync: please enter an email address"
 msgstr ""
 
 #. Translators: Error message after a refused switch command, shown to the
 #. user.
-#: vesync_devices.py:918 vesync_devices.py:1304
+#: vesync_devices.py:918 vesync_devices.py:1307
 msgid "VeSync: switch command failed"
 msgstr ""
 
 #. Translators: Error when the time or temperature of a running programme
 #. could not be changed.
-#: vesync_devices.py:2038
+#: vesync_devices.py:2041
 msgid "VeSync: the change was not accepted"
 msgstr ""
 
 #. Translators: Error when a cooking programme could not be started.
-#: vesync_devices.py:1918
+#: vesync_devices.py:1921
 msgid "VeSync: the programme could not be started"
 msgstr ""
 
 #. Translators: Error when a running cooking programme could not be stopped.
-#: vesync_devices.py:2068
+#: vesync_devices.py:2071
 msgid "VeSync: the programme could not be stopped"
 msgstr ""
 
 #. Translators: Error when a cooking programme is missing the identifier the
 #. appliance needs to start it.
-#: vesync_devices.py:1883
+#: vesync_devices.py:1886
 msgid "VeSync: this programme has no identifier and cannot be started"
 msgstr ""
 
@@ -6368,8 +6384,8 @@ msgstr ""
 
 #. Translators: Accessible name for the tab switching control in the device
 #. dialog.
-#: device_dialog.py:128 dialog_history.py:143 dialog_platform_status.py:107
-#: settings_panel.py:276
+#: device_dialog.py:130 dialog_history.py:143 dialog_platform_status.py:107
+#: settings_panel.py:290
 msgid "View"
 msgstr ""
 
@@ -6388,20 +6404,20 @@ msgstr ""
 #. Translators: Line in the device tree. F1 finds its help by the beginning of
 #. this text, so it and the "Voltage:" in the help have to be translated the
 #. same way.
-#: device_dialog.py:2819
+#: device_dialog.py:2858
 msgid "Voltage: {value} V"
 msgstr ""
 
 #. Translators: Line in the device tree. F1 finds its help by the beginning of
 #. this text, so it and the "Voltage:" in the help have to be translated the
 #. same way.
-#: device_dialog.py:2317
+#: device_dialog.py:2353
 msgid "Voltage: {voltage} V"
 msgstr ""
 
 #. Translators: One piece of the device help spoken with F1. The pieces are
 #. joined with ". ", so no full stop at the end.
-#: dialog_help.py:753
+#: dialog_help.py:756
 msgid "WATER ALARM!"
 msgstr ""
 
@@ -6422,7 +6438,7 @@ msgid "Warm white"
 msgstr ""
 
 #. Translators: Choices for the light color (with description).
-#: device_dialog.py:3493
+#: device_dialog.py:3596
 msgid "Warm white - cozy, warm light like candlelight (approx. 2700K)"
 msgstr ""
 
@@ -6443,12 +6459,12 @@ msgid "Water alarm"
 msgstr ""
 
 #. Translators: Alarm of a Meross water sensor. {name} = device.
-#: __init__.py:2560 change_detection.py:221
+#: __init__.py:2699 change_detection.py:221
 msgid "Water alarm: {name}"
 msgstr ""
 
 #. Translators: Category names in the device tree.
-#: device_dialog.py:2634 device_dialog.py:2641
+#: device_dialog.py:2670 device_dialog.py:2677
 msgid "Water fountains"
 msgstr ""
 
@@ -6491,7 +6507,7 @@ msgid "Water mode: {mode} - press Enter to change"
 msgstr ""
 
 #. Translators: Category names in the device tree.
-#: device_dialog.py:2459 device_dialog.py:2469
+#: device_dialog.py:2495 device_dialog.py:2505
 msgid "Water sensors"
 msgstr ""
 
@@ -6508,7 +6524,7 @@ msgstr ""
 
 #. Translators: Name of a Netatmo weather station whose name the cloud does
 #. not report.
-#: netatmo_api.py:1538
+#: netatmo_api.py:1547
 msgid "Weather station"
 msgstr ""
 
@@ -6518,8 +6534,8 @@ msgid "Weather station (indoor)"
 msgstr ""
 
 #. Translators: Category names in the device tree.
-#: device_dialog.py:2509 device_dialog.py:2543 device_dialog.py:2543
-#: device_dialog.py:2536
+#: device_dialog.py:2545 device_dialog.py:2579 device_dialog.py:2579
+#: device_dialog.py:2572
 msgid "Weather stations"
 msgstr ""
 
@@ -6572,7 +6588,7 @@ msgstr ""
 #. Translators: Beginning of the "Wi-Fi signal:" line in the device tree. The
 #. line is found again by this text when its value is refreshed, so it has to
 #. be translated exactly like the line itself.
-#: device_dialog.py:1041 dialog_help.py:93
+#: device_dialog.py:1063 dialog_help.py:93
 msgid "Wi-Fi signal:"
 msgstr ""
 
@@ -6584,7 +6600,7 @@ msgstr ""
 #. Translators: Line in the device tree: Wi-Fi signal of a Netatmo device.
 #. {level} = weak, medium, good or very good. F1 finds its help by the
 #. beginning of this text.
-#: device_dialog.py:1044 device_dialog.py:2203 netatmo_api.py:409
+#: device_dialog.py:1066 device_dialog.py:2239 netatmo_api.py:409
 msgid "Wi-Fi signal: {level}"
 msgstr ""
 
@@ -6595,12 +6611,12 @@ msgstr ""
 
 #. Translators: One piece of the device help spoken with F1. The pieces are
 #. joined with ". ", so no full stop at the end.
-#: device_dialog.py:2179 dialog_help.py:662
+#: device_dialog.py:2215 dialog_help.py:665
 msgid "Wind: {wind} km/h"
 msgstr ""
 
 #. Translators: Netatmo announcement: the open window was closed.
-#: change_detection.py:724 history.py:1491
+#: change_detection.py:730 history.py:1491
 msgid "Window closed"
 msgstr ""
 
@@ -6640,7 +6656,7 @@ msgstr ""
 
 #. Translators: One piece of the device help spoken with F1. The pieces are
 #. joined with ". ", so no full stop at the end.
-#: device_dialog.py:2197 dialog_help.py:682 dialog_help.py:723 history.py:214
+#: device_dialog.py:2233 dialog_help.py:685 dialog_help.py:726 history.py:214
 msgid "active"
 msgstr ""
 
@@ -6662,7 +6678,7 @@ msgid "automatic"
 msgstr ""
 
 #. Translators: Petlibro announcement: the battery is low.
-#: change_detection.py:1675
+#: change_detection.py:1681
 msgid "battery low"
 msgstr ""
 
@@ -6673,7 +6689,7 @@ msgid "battery {battery}"
 msgstr ""
 
 #. Translators: Battery level in the status announcement.
-#: __init__.py:2411
+#: __init__.py:2550
 msgid "battery {percent}%"
 msgstr ""
 
@@ -6683,12 +6699,12 @@ msgid "below {ml} ml"
 msgstr ""
 
 #. Translators: Petlibro announcement: a fountain should be cleaned.
-#: change_detection.py:1671 petlibro_devices.py:975
+#: change_detection.py:1677 petlibro_devices.py:975
 msgid "cleaning due"
 msgstr ""
 
 #. Translators: Diagnostics: platform is connected.
-#: __init__.py:1924
+#: __init__.py:2047
 msgid "connected"
 msgstr ""
 
@@ -6711,7 +6727,7 @@ msgstr ""
 
 #. Translators: Petlibro announcement: the desiccant of a feeder should be
 #. replaced.
-#: change_detection.py:1663 petlibro_devices.py:628
+#: change_detection.py:1669 petlibro_devices.py:628
 msgid "desiccant due"
 msgstr ""
 
@@ -6722,7 +6738,7 @@ msgid "device code {code}"
 msgstr ""
 
 #. Translators: Diagnostics: platform is disconnected.
-#: __init__.py:1927
+#: __init__.py:2050
 msgid "disconnected"
 msgstr ""
 
@@ -6732,7 +6748,7 @@ msgid "drunk today {ml}"
 msgstr ""
 
 #. Translators: Water leak sensor state in the status announcement.
-#: __init__.py:2393
+#: __init__.py:2532
 msgid "dry"
 msgstr ""
 
@@ -6767,19 +6783,19 @@ msgstr ""
 
 #. Translators: Petlibro announcement: the feeding plan was switched on or off
 #. elsewhere.
-#: change_detection.py:1693 dialog_petlibro.py:751 petlibro_devices.py:620
+#: change_detection.py:1699 dialog_petlibro.py:751 petlibro_devices.py:620
 msgid "feeding plan off"
 msgstr ""
 
 #. Translators: Petlibro announcement: the feeding plan was switched on or off
 #. elsewhere.
-#: change_detection.py:1692
+#: change_detection.py:1698
 msgid "feeding plan on"
 msgstr ""
 
 #. Translators: Petlibro announcement: the filter of a fountain should be
 #. replaced.
-#: change_detection.py:1667 petlibro_devices.py:971
+#: change_detection.py:1673 petlibro_devices.py:971
 msgid "filter due"
 msgstr ""
 
@@ -6790,13 +6806,13 @@ msgstr ""
 
 #. Translators: Petlibro announcement: the flow duration of a fountain was
 #. changed elsewhere. {duration} = e.g. "60 seconds".
-#: change_detection.py:1718
+#: change_detection.py:1724
 msgid "flow duration {duration}"
 msgstr ""
 
 #. Translators: Petlibro announcement: the food container of a feeder is
 #. almost empty.
-#: change_detection.py:1645 constants.py:602 dialog_petlibro.py:753
+#: change_detection.py:1651 constants.py:602 dialog_petlibro.py:753
 #: petlibro_devices.py:624
 msgid "food low"
 msgstr ""
@@ -6819,7 +6835,7 @@ msgstr ""
 
 #. Translators: Status announcement for a Meross hub (it only relays its
 #. sensors). {count} = number of connected sensors.
-#: __init__.py:2398
+#: __init__.py:2537
 msgid "hub with {count} sensors"
 msgstr ""
 
@@ -6830,13 +6846,13 @@ msgstr ""
 
 #. Translators: Petlibro announcement: the light was switched on or off
 #. elsewhere.
-#: change_detection.py:1705
+#: change_detection.py:1711
 msgid "light off"
 msgstr ""
 
 #. Translators: Petlibro announcement: the light was switched on or off
 #. elsewhere.
-#: change_detection.py:1705
+#: change_detection.py:1711
 msgid "light on"
 msgstr ""
 
@@ -6852,7 +6868,7 @@ msgid "moderate"
 msgstr ""
 
 #. Translators: VeSync announcement: sounds (the device's beeps).
-#: change_detection.py:1073 dialog_vesync.py:203
+#: change_detection.py:1079 dialog_vesync.py:203
 msgid "muted"
 msgstr ""
 
@@ -6870,7 +6886,7 @@ msgstr ""
 
 #. Translators: Why a login failed: the cloud did not answer (no network, or
 #. the manufacturer's server is down). Spoken after "Netatmo login failed:".
-#: __init__.py:1470 dialog_petlibro.py:81
+#: __init__.py:1582 dialog_petlibro.py:81
 msgid "no connection to the cloud"
 msgstr ""
 
@@ -6896,44 +6912,44 @@ msgid "none"
 msgstr ""
 
 #. Translators: Diagnostics: platform has not polled yet.
-#: __init__.py:1930
+#: __init__.py:2053
 msgid "not polled yet"
 msgstr ""
 
 #. Translators: Status line hint while no refresh has happened yet.
-#: device_dialog.py:2037
+#: device_dialog.py:2073
 msgid "not yet updated"
 msgstr ""
 
 #. Translators: Status "switched on" for smart home devices (short).
-#: __init__.py:2992 __init__.py:2878 __init__.py:2904 __init__.py:2402
-#: change_detection.py:395 change_detection.py:1002 device_dialog.py:2197
+#: __init__.py:3137 __init__.py:3023 __init__.py:3049 __init__.py:2541
+#: change_detection.py:401 change_detection.py:1008 device_dialog.py:2233
 #: dialog_cozytouch.py:341 dialog_cozytouch.py:370 dialog_cozytouch.py:411
-#: dialog_help.py:613 dialog_help.py:682 dialog_help.py:723
+#: dialog_help.py:616 dialog_help.py:685 dialog_help.py:726
 #: dialog_petlibro.py:412 dialog_petlibro.py:1465 dialog_petlibro.py:402
 #: dialog_petlibro.py:714 dialog_petlibro.py:730 dialog_vesync.py:78
 #: dialog_vesync.py:191 dialog_vesync.py:215 dialog_vesync.py:226
 #: dialog_vesync.py:872 dialog_vesync.py:1171 history.py:214
-#: vesync_devices.py:1612 vesync_devices.py:711 vesync_devices.py:1148
+#: vesync_devices.py:1615 vesync_devices.py:711 vesync_devices.py:1148
 msgid "off"
 msgstr ""
 
 #. Translators: Announced when a device is currently unreachable.
-#: __init__.py:2586 __init__.py:2355 change_detection.py:1627
+#: __init__.py:2725 __init__.py:2494 change_detection.py:1633
 #: cozytouch_devices.py:566 netatmo_api.py:458 petlibro_devices.py:428
 #: petlibro_devices.py:610 petlibro_devices.py:945 vesync_devices.py:707
-#: vesync_devices.py:1144 vesync_devices.py:1603
+#: vesync_devices.py:1144 vesync_devices.py:1606
 msgid "offline"
 msgstr ""
 
 #. Translators: Status "switched on" for smart home devices (short).
-#: __init__.py:2992 __init__.py:2878 __init__.py:2904 __init__.py:2402
-#: change_detection.py:395 change_detection.py:1002 dialog_cozytouch.py:341
-#: dialog_cozytouch.py:370 dialog_help.py:613 dialog_petlibro.py:412
+#: __init__.py:3137 __init__.py:3023 __init__.py:3049 __init__.py:2541
+#: change_detection.py:401 change_detection.py:1008 dialog_cozytouch.py:341
+#: dialog_cozytouch.py:370 dialog_help.py:616 dialog_petlibro.py:412
 #: dialog_petlibro.py:1465 dialog_petlibro.py:402 dialog_petlibro.py:714
 #: dialog_petlibro.py:730 dialog_vesync.py:78 dialog_vesync.py:191
 #: dialog_vesync.py:215 dialog_vesync.py:226 dialog_vesync.py:872
-#: vesync_devices.py:1612 vesync_devices.py:711 vesync_devices.py:1148
+#: vesync_devices.py:1615 vesync_devices.py:711 vesync_devices.py:1148
 msgid "on"
 msgstr ""
 
@@ -6943,7 +6959,7 @@ msgid "once"
 msgstr ""
 
 #. Translators: Petlibro announcement: the device got its connection back.
-#: change_detection.py:1627
+#: change_detection.py:1633
 msgid "online again"
 msgstr ""
 
@@ -6985,12 +7001,12 @@ msgid "skipped today"
 msgstr ""
 
 #. Translators: Suggested file name for the CSV export of the events.
-#: dialog_history.py:622
+#: dialog_history.py:623
 msgid "smart-home-events.csv"
 msgstr ""
 
 #. Translators: Suggested file name for the CSV export of the readings.
-#: dialog_history.py:618
+#: dialog_history.py:619
 msgid "smart-home-readings.csv"
 msgstr ""
 
@@ -7021,7 +7037,7 @@ msgid "the feeder is feeding right now"
 msgstr ""
 
 #. Translators: Placeholder for an unknown mode.
-#: device_dialog.py:2120 dialog_vesync.py:1076
+#: device_dialog.py:2156 dialog_vesync.py:1076
 msgid "unknown"
 msgstr ""
 
@@ -7033,7 +7049,7 @@ msgstr ""
 
 #. Translators: Netatmo thermostat announcement: until when the manual target
 #. temperature applies (HH:MM).
-#: change_detection.py:672
+#: change_detection.py:678
 msgid "until {time}"
 msgstr ""
 
@@ -7050,7 +7066,7 @@ msgid "very good"
 msgstr ""
 
 #. Translators: Water leak sensor state in the status announcement.
-#: __init__.py:2393
+#: __init__.py:2532
 msgid "water detected"
 msgstr ""
 
@@ -7061,13 +7077,13 @@ msgstr ""
 
 #. Translators: Petlibro announcement: the water of a fountain is below the
 #. warning threshold.
-#: change_detection.py:1651 dialog_petlibro.py:766 petlibro_devices.py:955
+#: change_detection.py:1657 dialog_petlibro.py:766 petlibro_devices.py:955
 msgid "water low"
 msgstr ""
 
 #. Translators: Petlibro announcement: the water mode of a fountain was
 #. changed elsewhere. {mode} = new mode.
-#: change_detection.py:1698
+#: change_detection.py:1704
 msgid "water mode {mode}"
 msgstr ""
 
@@ -7080,7 +7096,7 @@ msgstr ""
 
 #. Translators: Petlibro announcement: the low water warning threshold was
 #. changed elsewhere. {ml} = e.g. "1100 ml".
-#: change_detection.py:1710
+#: change_detection.py:1716
 msgid "water warning below {ml}"
 msgstr ""
 
@@ -7148,28 +7164,28 @@ msgstr ""
 #. Translators: Summary of the status command. {count} = devices, {detail} =
 #. per platform (e.g. "3 Meross, 1 Netatmo"), {on} = devices switched on,
 #. {offline} = devices without connection.
-#: __init__.py:2543
+#: __init__.py:2682
 msgid "{count} devices ({detail}), {on} switched on, {offline} offline."
 msgstr ""
 
 #. Translators: Message when opening the dialog with cached data.
-#: device_dialog.py:648
+#: device_dialog.py:658
 msgid "{count} devices loaded from cache"
 msgstr ""
 
 #. Translators: Message after loading the device list.
-#: device_dialog.py:1398
+#: device_dialog.py:1429
 msgid "{count} devices loaded, {online} online"
 msgstr ""
 
 #. Translators: Message after loading the event list.
-#: dialog_history.py:423
+#: dialog_history.py:424
 msgid "{count} events"
 msgstr ""
 
 #. Translators: Status line of the event view. {count} = shown, {total} =
 #. total number of events.
-#: dialog_history.py:417
+#: dialog_history.py:418
 msgid "{count} events shown (total: {total})"
 msgstr ""
 
@@ -7184,18 +7200,18 @@ msgid "{count} hours ago"
 msgstr ""
 
 #. Translators: Message after loading the measurement view.
-#: dialog_history.py:488
+#: dialog_history.py:489
 msgid "{count} measurement series"
 msgstr ""
 
 #. Translators: Status line of the measurement view without data.
-#: dialog_history.py:481
+#: dialog_history.py:482
 msgid "{count} measurement series from {total} readings"
 msgstr ""
 
 #. Translators: Status line of the measurement view. {count} = number of rows,
 #. {total} = stored readings, {period} = covered period.
-#: dialog_history.py:477
+#: dialog_history.py:478
 msgid "{count} measurement series from {total} readings, {period}"
 msgstr ""
 
@@ -7252,7 +7268,7 @@ msgid "{days}: {schedule}"
 msgstr ""
 
 #. Translators: Full channel name: device name plus outlet label.
-#: meross_devices.py:698 meross_devices.py:1459
+#: meross_devices.py:698 meross_devices.py:1493
 msgid "{device}: {outlet}"
 msgstr ""
 
@@ -7264,7 +7280,7 @@ msgstr ""
 
 #. Translators: Accessible name of a password field when a password is already
 #. stored. {field} = field name.
-#: settings_panel.py:227
+#: settings_panel.py:234
 msgid "{field} (saved - leave empty to keep it)"
 msgstr ""
 
@@ -7284,14 +7300,14 @@ msgstr ""
 
 #. Translators: Remaining cooking time of an air fryer, whole minutes.
 #. {minutes} = minutes.
-#: vesync_devices.py:1588
+#: vesync_devices.py:1591
 msgid "{minutes} min"
 msgstr ""
 
 #. Translators: Remaining cooking time of an air fryer. {minutes} = whole
 #. minutes, {seconds} = remaining seconds. Abbreviations rather than single
 #. letters: a lone "s" is read out as the letter.
-#: vesync_devices.py:1594
+#: vesync_devices.py:1597
 msgid "{minutes} min {seconds} sec"
 msgstr ""
 
@@ -7345,14 +7361,14 @@ msgid "{name} - offline"
 msgstr ""
 
 #. Translators: Fallback display name for a device channel.
-#: __init__.py:2986
+#: __init__.py:3131
 msgid "{name} channel {number}"
 msgstr ""
 
 #. Translators: Note in the notifications tab that a disabled platform offers
 #. no configurable notifications. {name} = platform name (Meross / Netatmo /
 #. VeSync).
-#: settings_panel.py:1061
+#: settings_panel.py:1075
 msgid ""
 "{name} is not enabled. Enable the platform in the \"General\" tab to "
 "configure its notifications."
@@ -7360,18 +7376,18 @@ msgstr ""
 
 #. Translators: Error when a device is recognised but cannot be operated yet.
 #. {name} = device name, {type} = model designation.
-#: __init__.py:2306 __init__.py:2948 meross_api.py:1686 vesync_devices.py:2088
+#: __init__.py:2445 __init__.py:3093 meross_api.py:1802 vesync_devices.py:2091
 msgid "{name} is shown but cannot be operated yet ({type})"
 msgstr ""
 
 #. Translators: One purifier in the filter warning at the top of the device
 #. menu: name and remaining filter life.
-#: device_dialog.py:1497
+#: device_dialog.py:1528
 msgid "{name} {pct}%"
 msgstr ""
 
 #. Translators: Header of the measurement detail dialog.
-#: dialog_history.py:570
+#: dialog_history.py:571
 msgid "{name} – {quantity}"
 msgstr ""
 
@@ -7434,18 +7450,18 @@ msgid "{name}: boost {status}"
 msgstr ""
 
 #. Translators: Error message when setting the brightness.
-#: device_dialog.py:3662
+#: device_dialog.py:3766
 msgid "{name}: brightness cannot be set"
 msgstr ""
 
 #. Translators: Confirmation after a brightness change.
-#: device_dialog.py:3646
+#: device_dialog.py:3750
 msgid "{name}: brightness set to {percent}%"
 msgstr ""
 
 #. Translators: Message when the user tries to switch a device that cannot be
 #. switched on/off (sensors, Netatmo devices).
-#: __init__.py:2297 __init__.py:2893 __init__.py:2940
+#: __init__.py:2436 __init__.py:3038 __init__.py:3085
 msgid "{name}: cannot be switched – adjustable in the device menu"
 msgstr ""
 
@@ -7481,7 +7497,7 @@ msgid "{name}: color set to RGB({r}, {g}, {b})"
 msgstr ""
 
 #. Translators: Error message when setting the color temperature.
-#: device_dialog.py:3577
+#: device_dialog.py:3680
 msgid "{name}: color temperature cannot be set"
 msgstr ""
 
@@ -7494,7 +7510,7 @@ msgid ""
 msgstr ""
 
 #. Translators: Error message on a general connection error.
-#: device_dialog.py:3429
+#: device_dialog.py:3532
 msgid "{name}: connection error"
 msgstr ""
 
@@ -7505,12 +7521,12 @@ msgid "{name}: desiccant reminder reset, next change in {days}"
 msgstr ""
 
 #. Translators: Message when the favorite's device is not loaded.
-#: __init__.py:2276 __init__.py:2349
+#: __init__.py:2415 __init__.py:2488
 msgid "{name}: device not available"
 msgstr ""
 
 #. Translators: Error message when opening the brightness dialog.
-#: device_dialog.py:3687
+#: device_dialog.py:3791
 msgid "{name}: dialog error"
 msgstr ""
 
@@ -7526,17 +7542,17 @@ msgid "{name}: drinks"
 msgstr ""
 
 #. Translators: Generic error message with detail text.
-#: device_dialog.py:3451
+#: device_dialog.py:3554
 msgid "{name}: error - {error}"
 msgstr ""
 
 #. Translators: Error message when opening a sub-dialog.
-#: device_dialog.py:3597
+#: device_dialog.py:3700
 msgid "{name}: error opening the dialog"
 msgstr ""
 
 #. Translators: Error message on a diffuser mode change.
-#: device_dialog.py:3342
+#: device_dialog.py:3444
 msgid "{name}: error while setting"
 msgstr ""
 
@@ -7552,7 +7568,7 @@ msgstr ""
 
 #. Translators: Petlibro announcement: a feeding was started elsewhere (app,
 #. button on the feeder). {amount} = e.g. "2 portions".
-#: change_detection.py:1817
+#: change_detection.py:1823
 msgid "{name}: fed from elsewhere, {amount}"
 msgstr ""
 
@@ -7564,13 +7580,13 @@ msgstr ""
 #. Translators: Petlibro announcement: the feeder confirmed a "Feed now" late,
 #. after the add-on had said it was not confirmed. {amount} = e.g. "1
 #. portion".
-#: change_detection.py:1807
+#: change_detection.py:1813
 msgid "{name}: feeding confirmed after all, {amount} given"
 msgstr ""
 
 #. Translators: Petlibro announcement: the feeder reported a failed feeding or
 #. a blocked outlet.
-#: change_detection.py:1852
+#: change_detection.py:1858
 msgid "{name}: feeding failed"
 msgstr ""
 
@@ -7651,13 +7667,13 @@ msgstr ""
 
 #. Translators: Petlibro announcement: a planned meal gave less than planned.
 #. {amount} = given, {expected} = planned.
-#: change_detection.py:1829
+#: change_detection.py:1835
 msgid "{name}: meal gave only {amount} of {expected}"
 msgstr ""
 
 #. Translators: Petlibro announcement: a planned meal was given. {amount} =
 #. e.g. "3 portions".
-#: change_detection.py:1836
+#: change_detection.py:1842
 msgid "{name}: meal given, {amount}"
 msgstr ""
 
@@ -7667,7 +7683,7 @@ msgid "{name}: meals"
 msgstr ""
 
 #. Translators: Success feedback after a diffuser mode change.
-#: __init__.py:3061
+#: __init__.py:3206
 msgid "{name}: mode set"
 msgstr ""
 
@@ -7700,7 +7716,7 @@ msgid "{name}: no connection"
 msgstr ""
 
 #. Translators: Error message when there is no internet connection.
-#: device_dialog.py:3425
+#: device_dialog.py:3528
 msgid "{name}: no internet connection"
 msgstr ""
 
@@ -7721,12 +7737,12 @@ msgid "{name}: not fed - {reason}"
 msgstr ""
 
 #. Translators: Message when the device is offline.
-#: __init__.py:2317 device_dialog.py:3308 dialog_meross.py:401
+#: __init__.py:2456 device_dialog.py:3388 dialog_meross.py:401
 msgid "{name}: offline"
 msgstr ""
 
 #. Translators: Confirmation after switching hot water production on/off.
-#: __init__.py:2918 dialog_cozytouch.py:373
+#: __init__.py:3063 dialog_cozytouch.py:373
 msgid "{name}: operation {status}"
 msgstr ""
 
@@ -7742,7 +7758,7 @@ msgid "{name}: programme stopped"
 msgstr ""
 
 #. Translators: Message when the connection is being re-established.
-#: device_dialog.py:3442
+#: device_dialog.py:3545
 msgid "{name}: reconnecting"
 msgstr ""
 
@@ -7753,7 +7769,7 @@ msgstr ""
 
 #. Translators: A change was sent to a device that has not answered the cloud
 #. yet.
-#: __init__.py:2924 dialog_cozytouch.py:168 dialog_petlibro.py:260
+#: __init__.py:3069 dialog_cozytouch.py:168 dialog_petlibro.py:260
 msgid ""
 "{name}: sent, but the device has not answered yet - the change is announced "
 "as soon as the device reports it."
@@ -7785,7 +7801,7 @@ msgstr ""
 
 #. Translators: Error message when switching a device on/off fails (e.g. cloud
 #. unreachable, device offline).
-#: device_dialog.py:3465
+#: device_dialog.py:3568
 msgid "{name}: switching error"
 msgstr ""
 
@@ -7887,7 +7903,7 @@ msgid "{name}: the water warning was not taken over"
 msgstr ""
 
 #. Translators: Error message on timeout.
-#: device_dialog.py:3412 device_dialog.py:3573 device_dialog.py:3658
+#: device_dialog.py:3515 device_dialog.py:3676 device_dialog.py:3762
 msgid "{name}: timeout"
 msgstr ""
 
@@ -7898,14 +7914,14 @@ msgstr ""
 
 #. Translators: Energy summary from the device's own meter without a current
 #. power value.
-#: __init__.py:1828
+#: __init__.py:1951
 msgid ""
 "{name}: today {today} kilowatt hours, last 7 days {week} kilowatt hours"
 msgstr ""
 
 #. Translators: Energy summary from the device's own meter. {name} = device,
 #. {today}/{week} = kWh, {watt} = current watts.
-#: __init__.py:1817
+#: __init__.py:1940
 msgid ""
 "{name}: today {today} kilowatt hours, last 7 days {week} kilowatt hours, "
 "currently {watt} watts"
@@ -7913,14 +7929,14 @@ msgstr ""
 
 #. Translators: Energy summary estimated from background samples (only covers
 #. the time NVDA was running).
-#: __init__.py:1842
+#: __init__.py:1965
 msgid ""
 "{name}: today {today} kilowatt hours, last 7 days {week} kilowatt hours, "
 "currently {watt} watts (estimated, only recorded while NVDA was running)"
 msgstr ""
 
 #. Translators: Error message when the device is unreachable.
-#: device_dialog.py:3409 device_dialog.py:3448
+#: device_dialog.py:3512 device_dialog.py:3551
 msgid "{name}: unreachable"
 msgstr ""
 
@@ -7962,12 +7978,12 @@ msgid "{name}: {color} set"
 msgstr ""
 
 #. Translators: Confirmation after a diffuser mode change.
-#: device_dialog.py:3279
+#: device_dialog.py:3361
 msgid "{name}: {mode}"
 msgstr ""
 
 #. Translators: Confirmation after a light color change.
-#: device_dialog.py:3561
+#: device_dialog.py:3664
 msgid "{name}: {mode} set"
 msgstr ""
 
@@ -7978,31 +7994,31 @@ msgid "{name}: {programme} set"
 msgstr ""
 
 #. Translators: Announcement of an external switch state change.
-#: __init__.py:2998 __init__.py:2886 __init__.py:2933 device_dialog.py:1436
+#: __init__.py:3143 __init__.py:3031 __init__.py:3078 device_dialog.py:1467
 #: dialog_vesync.py:83 dialog_vesync.py:207
 msgid "{name}: {status}"
 msgstr ""
 
 #. Translators: One line per hub sensor. {name} = sensor name, {status} =
 #. Online/Offline, {type} = model (e.g. MS130), {battery} = battery text.
-#: device_dialog.py:2137
+#: device_dialog.py:2173
 msgid "{name}: {status}, {type}, {battery}"
 msgstr ""
 
 #. Translators: Short live announcement of the device online status.
-#: device_dialog.py:2063
+#: device_dialog.py:2099
 msgid "{online} devices online, {offline} offline"
 msgstr ""
 
 #. Translators: Format of the status line. {online}/{offline} = counts, {time}
 #. = time of the last refresh in HH:MM:SS format.
-#: device_dialog.py:2041
+#: device_dialog.py:2077
 msgid "{online} online, {offline} offline | Updated: {time}"
 msgstr ""
 
 #. Translators: One piece of the device help spoken with F1. The pieces are
 #. joined with ". ", so no full stop at the end.
-#: dialog_help.py:785
+#: dialog_help.py:788
 msgid "{on} of {total} channels switched on"
 msgstr ""
 
@@ -8047,13 +8063,13 @@ msgstr ""
 
 #. Translators: Note that a platform was enabled automatically after a
 #. successful test. {platform} = brand name (Meross etc.).
-#: settings_panel.py:611
+#: settings_panel.py:625
 msgid "{platform} enabled – login will happen on save"
 msgstr ""
 
 #. Translators: Title of the dialog after a failed login. {platform} = brand
 #. name.
-#: settings_panel.py:2376
+#: settings_panel.py:2470
 msgid "{platform} login failed"
 msgstr ""
 
@@ -8112,18 +8128,18 @@ msgstr ""
 #. Translators: Announcement after a refused credential check. {reason} = why
 #. the platform refused, e.g. "Meross: email address or password not
 #. accepted".
-#: settings_panel.py:2191
+#: settings_panel.py:2274
 msgid "{reason}. Nothing saved - please enter the credentials again"
 msgstr ""
 
 #. Translators: Remaining cooking time of an air fryer, under a minute.
 #. {seconds} = seconds.
-#: vesync_devices.py:1598
+#: vesync_devices.py:1601
 msgid "{seconds} sec"
 msgstr ""
 
 #. Translators: Period of the readings. {start}/{end} = date and time.
-#: dialog_history.py:453
+#: dialog_history.py:454
 msgid "{start} to {end}"
 msgstr ""
 
@@ -8153,7 +8169,7 @@ msgstr ""
 
 #. Translators: A temperature with its unit, put together with other pieces
 #. into one announcement.
-#: __init__.py:2383
+#: __init__.py:2522
 msgid "{temp}°C"
 msgstr ""
 
@@ -8180,7 +8196,7 @@ msgstr ""
 
 #. Translators: Success message after login. {total} = number of devices,
 #. {detail} = breakdown per platform (e.g. "3 Meross, 1 Netatmo").
-#: __init__.py:1227
+#: __init__.py:1339
 msgid "{total} devices ready ({detail})"
 msgstr ""
 
@@ -8200,12 +8216,12 @@ msgid "{value} mm rain"
 msgstr ""
 
 #. Translators: Relative humidity in the status announcement.
-#: __init__.py:2387 netatmo_api.py:336
+#: __init__.py:2526 netatmo_api.py:336
 msgid "{value}% humidity"
 msgstr ""
 
 #. Translators: Current power draw in the status announcement.
-#: __init__.py:2406
+#: __init__.py:2545
 msgid "{watt} watts"
 msgstr ""
 

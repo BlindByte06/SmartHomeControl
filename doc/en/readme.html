@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Smart Home Control 26.10.2</title>
+<title>Smart Home Control 26.12.1</title>
 <style>
 body { font-family: Segoe UI, Arial, sans-serif; line-height: 1.6; max-width: 60em; margin: 1.5em auto; padding: 0 1em; }
 h1, h2, h3, h4, h5 { line-height: 1.25; }
@@ -55,8 +55,10 @@ stored encrypted, locally on the computer.</p>
   devices with their state in a reading window, line by line and readable on
   the braille display.</li>
 </ul>
-<p>The settings dialog is available through the "Settings (Alt+E)" button in
-the device menu.</p>
+<p>The settings dialog is available through the "Settings" button (Alt+E) in
+the device menu. The device menu and the settings are also in the NVDA menu
+under Tools → Smart Home Control. Each of the two entries is followed, in
+brackets, by the gesture currently assigned to it.</p>
 <p>Inside the open device menu these keys work as well:</p>
 <ul>
 <li><strong>Ctrl + H</strong>: device history (see below)</li>
@@ -568,7 +570,7 @@ up to date.</p>
 two different questions, and the "View" combo box switches between them.</p>
 <p><strong>Events</strong> – one row per action, newest first and grouped by
 day ("Today", "Yesterday", then weekday and date). The columns are time,
-device, platform, event and source. The source column names where the action
+device, event and source; the platform stands in the detail view (Enter). The source column names where the action
 came from: "you" for an action through this add-on, "external" for the
 manufacturer app, a voice assistant or the button on the device, and
 "automatic" for entries the add-on records by itself, such as a water

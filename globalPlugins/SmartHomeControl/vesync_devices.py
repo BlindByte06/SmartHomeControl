@@ -1283,7 +1283,10 @@ class VeSyncTowerFan(_VeSyncBaseDevice):
                 # because users in the DACH region expect Celsius.
                 try:
                     fahrenheit = float(result.get("temperature")) / 10.0
-                    self.temperature = (fahrenheit - 32.0) * 5.0 / 9.0
+                    # One decimal: the cloud sends tenths of Fahrenheit, and
+                    # the bare conversion put 22.77777777777778 into the
+                    # history and its export.
+                    self.temperature = round((fahrenheit - 32.0) * 5.0 / 9.0, 1)
                 except (TypeError, ValueError):
                     self.temperature = None
             if "timerRemain" in result:

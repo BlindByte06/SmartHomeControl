@@ -110,11 +110,13 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
         # inserted BEFORE the notebook so it is both visually at the top and
         # first in the tab order. A wx.TextCtrl (not StaticText) because NVDA
         # only reads StaticText with the review cursor - a focusable field is
-        # read while tabbing.
-        self.filter_warning_bar = wx.TextCtrl(panel, value="", style=wx.BORDER_NONE)
+        # read while tabbing. Read-only and multiline, see _READ_ONLY_LINE.
+        self.filter_warning_bar = wx.TextCtrl(
+            panel, value="", style=self._READ_ONLY_LINE)
         self.filter_warning_bar.SetBackgroundColour(panel.GetBackgroundColour())
         self.filter_warning_bar.SetForegroundColour(wx.RED)
-        self.filter_warning_bar.Bind(wx.EVT_CHAR, lambda e: None)  # block input
+        self.filter_warning_bar.SetMinSize(
+            (-1, self.filter_warning_bar.GetCharHeight() + 8))
         # Translators: Accessible name of the filter warning field at the top
         # of the dialog.
         self.filter_warning_bar.SetName(_("Filter warning"))
@@ -249,11 +251,9 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
         main_sizer.Add(self.notebook, 1, wx.ALL | wx.EXPAND, 5)
         
         # ---- Status line (outside the notebook) ----
-        # Important for NVDA: wx.TextCtrl WITHOUT TE_READONLY (input is blocked
-        # via EVT_CHAR). The TE_READONLY variant was skipped in the tab order
-        # by NVDA / wx depending on the version, so blind users could not reach
-        # the field at all. NVDA only reads wx.StaticText with the review
-        # cursor - also unsuitable.
+        # A read-only MULTILINE field (see _READ_ONLY_LINE). NVDA only reads
+        # wx.StaticText with the review cursor, and a single-line read-only
+        # field is left out of the tab order by wx.
         status_sizer = wx.BoxSizer(wx.HORIZONTAL)
         # Translators: Label before the status display at the bottom of the
         # dialog.
@@ -264,12 +264,10 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
         self.status_bar = wx.TextCtrl(
             panel,
             value=_("Loading devices..."),
-            style=wx.BORDER_NONE,
+            style=self._READ_ONLY_LINE,
         )
         self.status_bar.SetBackgroundColour(panel.GetBackgroundColour())
-        # Block input (the cursor stays visible/readable, but no typing). NVDA
-        # still announces the control as "edit" with its current content.
-        self.status_bar.Bind(wx.EVT_CHAR, lambda e: None)
+        self.status_bar.SetMinSize((-1, self.status_bar.GetCharHeight() + 8))
         # Accessible name; some screen readers use the label of the preceding
         # StaticText, but the duplication does no harm.
         # Translators: Accessible name of the status bar in the device menu.
@@ -322,7 +320,9 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
         button_sizer.Add(status_btn, 0, wx.ALL, 5)
 
         # Translators: Button opens the settings dialog (Smart Home).
-        settings_btn = wx.Button(panel, label=_("S&ettings (Alt+E)"))
+        # No "(Alt+E)" in the label: the accelerator comes from the "&" and
+        # NVDA announces it by itself - the bracket was read out on top.
+        settings_btn = wx.Button(panel, label=_("S&ettings"))
         # Translators: Accessible name of the settings button in the device
         # menu.
         settings_btn.SetName(_("Open settings"))
@@ -330,7 +330,7 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
         button_sizer.Add(settings_btn, 0, wx.ALL, 5)
 
         # Translators: Button for closing the device dialog.
-        close_btn = wx.Button(panel, wx.ID_CLOSE, label=_("&Close (Esc)"))
+        close_btn = wx.Button(panel, wx.ID_CLOSE, label=_("Close (Esc)"))
         # Translators: Accessible name of the close button in the device menu.
         close_btn.SetName(_("Close dialog"))
         close_btn.Bind(wx.EVT_BUTTON, lambda e: self.Close())
@@ -357,13 +357,23 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
         
         # The ESC key for closing is handled in _on_tree_char
 
+    # Style of the two one-line text fields that only show something (filter
+    # warning, status line). They used to be editable fields whose EVT_CHAR
+    # handler swallowed every key - which blocks typing, but the arrow keys,
+    # Home/End and Ctrl+C go through the same event, so the text could be
+    # heard once on focus and neither be read character by character nor be
+    # copied. Read-only does what was meant. Multiline because wx leaves a
+    # single-line read-only field out of the tab order; the notes in the
+    # settings and the detail view of the history are built the same way.
+    _READ_ONLY_LINE = (wx.BORDER_NONE | wx.TE_READONLY | wx.TE_MULTILINE
+                       | wx.TE_NO_VSCROLL)
+
     def _set_status_text(self, text, announce=False):
         """Sets the text of the status line.
 
-        The status field is a wx.TextCtrl whose input is blocked through
-        EVT_CHAR (not TE_READONLY - see _create_ui), focusable and read by
-        NVDA as an edit field. SetValue does NOT trigger an automatic NVDA
-        speech event. For important status changes (login
+        The status field is a read-only wx.TextCtrl (see _READ_ONLY_LINE),
+        focusable and read by NVDA as an edit field. SetValue does NOT
+        trigger an automatic NVDA speech event. For important status changes (login
         phases, errors, "Refreshing...") announce=True should be set - then
         an additional ui.message() happens.
 
@@ -913,11 +923,23 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
             # (hub: _live_update_hub_children; sensors: rebuild on expand).
             if getattr(device, 'is_hub', False) or getattr(device, 'is_sensor', False):
                 return None
+            # An offline device has no on/off either. "Status: offline"
+            # begins like every status line, so this refresh used to turn it
+            # into "Status: Off" a few seconds after the node was opened -
+            # the same texts as _build_meross_device_children writes.
+            offline = bool(getattr(device, 'is_offline', False))
             if hasattr(device, 'is_multi_channel') and device.is_multi_channel:
                 channels = device.get_channels() if hasattr(device, 'get_channels') else []
                 if channels:
-                    channel_stati = [f"{ch.name}: {_('On') if ch.is_on else _('Off')}" for ch in channels]
+                    def _ch_label(ch):
+                        return getattr(ch, 'outlet_label', None) or ch.name
+                    if offline:
+                        channel_stati = [f"{_ch_label(ch)}: {_('Offline')}" for ch in channels]
+                    else:
+                        channel_stati = [f"{_ch_label(ch)}: {_('On') if ch.is_on else _('Off')}" for ch in channels]
                     return _("Status: {status}").format(status=", ".join(channel_stati))
+            elif offline:
+                return _("Status: offline")
             else:
                 is_on = device.is_on if hasattr(device, 'is_on') else False
                 # Translators: Line in the device tree: whether the device is
@@ -1124,7 +1146,12 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
             if child_data and child_data.get('type') == 'info':
                 if current_text.startswith(_("Status:")):
                     is_on = channel.is_on if hasattr(channel, 'is_on') else False
-                    new_text = _("Status: {status}").format(status=_("On") if is_on else _("Off"))
+                    # Offline first, as in _build_meross_device_children.
+                    if getattr(channel, 'is_offline', False):
+                        status = _("Offline")
+                    else:
+                        status = _("On") if is_on else _("Off")
+                    new_text = _("Status: {status}").format(status=status)
                     if new_text != current_text:
                         self.tree.SetItemText(child, new_text)
             
@@ -1211,7 +1238,11 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
                     # Fetch the current status of all channels
                     channels = device.get_channels() if hasattr(device, 'get_channels') else []
                     if channels:
-                        channel_stati = [f"{ch.name}: {_('On') if ch.is_on else _('Off')}" for ch in channels]
+                        # The short outlet label, as the line is built.
+                        channel_stati = [
+                            f"{getattr(ch, 'outlet_label', None) or ch.name}: "
+                            f"{_('On') if ch.is_on else _('Off')}"
+                            for ch in channels]
                         new_status = _("Status: {status}").format(status=", ".join(channel_stati))
                         self.tree.SetItemText(child, new_status)
             
@@ -1648,36 +1679,41 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
         filter_map = {0: "all", 1: "online", 2: "offline", 3: "plugs", 4: "lights", 5: "sensors"}
         self.filter_mode = filter_map.get(selection, "all")
         
-        # Translators: Short loading announcement on a filter/sort change.
-        ui.message(_("Loading..."))
-        self._load_devices(force_refresh=False)
-        
-        # Set the focus to the first tree entry (BEFORE the announcement)
-        self._focus_first_tree_item()
-        
-        # Announcement and tone AFTER focusing
-        tones.beep(600, 30)
-        # Translators: Announcement of the selected filter.
-        ui.message(_("Filter: {filter}").format(filter=self.filter_choice.GetStringSelection()))
-    
+        self._after_view_choice()
+
     def _on_sort_changed(self, event):
         """The sort order was changed"""
         selection = self.sort_choice.GetSelection()
         sort_map = {0: "name", 1: "type", 2: "status"}
         self.sort_mode = sort_map.get(selection, "name")
         
-        # Translators: Short loading announcement on a filter/sort change.
-        ui.message(_("Loading..."))
+        self._after_view_choice()
+
+    def _after_view_choice(self):
+        """Rebuilds the tree after a new filter or sort order.
+
+        The focus STAYS in the selection field. It used to jump to the first
+        tree entry: every arrow key in the field is a selection, so the
+        options could not be listened to one after the other - from "All" to
+        "Sensors only" took five trips back from the tree. Nothing is spoken
+        here either: NVDA reads the new value of the field by itself, and
+        "Filter: ..." on top said it a second time. The tone says the tree
+        behind it has followed.
+        """
         self._load_devices(force_refresh=False)
-        
-        # Set the focus to the first tree entry (BEFORE the announcement)
-        self._focus_first_tree_item()
-        
-        # Announcement and tone AFTER focusing
+        # A selection the new view no longer holds is not restored; without
+        # one, tabbing into the tree would land on nothing.
+        try:
+            if not self.tree.GetSelection().IsOk():
+                root = self.tree.GetRootItem()
+                if root.IsOk():
+                    first_item = self.tree.GetFirstChild(root)[0]
+                    if first_item.IsOk():
+                        self.tree.SelectItem(first_item)
+        except Exception as e:
+            log.debug(f"Ignored error in _after_view_choice: {e}")
         tones.beep(600, 30)
-        # Translators: Announcement of the selected sort order.
-        ui.message(_("Sorted: {sort}").format(sort=self.sort_choice.GetStringSelection()))
-    
+
     def _focus_first_tree_item(self):
         """Sets the focus to the first entry in the tree.
 
@@ -2740,6 +2776,9 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
         item = event.GetItem()
         if not item.IsOk():
             return
+        # The rows are being built right now - see _rebuild_meross_children.
+        if getattr(self, '_rebuilding_children', False):
+            return
 
         data = self.tree.GetItemData(item)
 
@@ -3266,12 +3305,55 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
         parent = self.tree.GetItemParent(item)
         if not parent.IsOk():
             return
-        self.tree.DeleteChildren(parent)
-        action_items = self._build_meross_device_children(parent, device, channel)
-        self.tree.Expand(parent)
+        if channel:
+            # One outlet: its status line and its switch row are rewritten
+            # in place. Rebuilding the three rows made NVDA read the status
+            # line, the outlet and the status line again after every
+            # switch, and left the focus on the status line instead of the
+            # switch row (nvda.log of 2026-11-14, 12:11:17).
+            self._update_channel_tree_item_data(parent, channel)
+            # The device above lists all its outlets in one status line.
+            # Nothing rewrote it here, so it went on saying "Off" for the
+            # outlet just switched on until the next poll came - seven
+            # seconds in the same log.
+            device_item = self.tree.GetItemParent(parent)
+            data = (self.tree.GetItemData(device_item)
+                    if device_item.IsOk() else None)
+            if (data and data.get('type') == 'device'
+                    and data.get('device') is device
+                    and not data.get('channel')):
+                self._update_device_tree_item_data(device_item, device)
+            return
+        if not getattr(device, 'is_light', False):
+            # A plug keeps its rows, whatever its state: in place as well.
+            self._update_device_tree_item_data(parent, device)
+            return
+        # A lamp gains and loses rows with its state (brightness, colour).
+        action_items = self._rebuild_meross_children(parent, device)
         sel = action_items.get('toggle')
         if sel:
             self.tree.SelectItem(sel)
+
+    def _rebuild_meross_children(self, node, device, channel=None):
+        """Deletes and rebuilds the rows under ``node``; returns them.
+
+        Expand() on a node that has just lost its rows raises
+        EVT_TREE_ITEM_EXPANDING, and _on_item_expanding then built the rows
+        a second time. The items returned by the first build were deleted by
+        that, so the SelectItem that followed pointed at nothing: after
+        every switch the focus sat on the status line instead of the switch
+        row, and NVDA read three rows on the way there (nvda.log of
+        2026-11-13: "Status: On", the device, "Status: On" again).
+        """
+        self._rebuilding_children = True
+        try:
+            self.tree.DeleteChildren(node)
+            action_items = self._build_meross_device_children(
+                node, device, channel)
+            self.tree.Expand(node)
+        finally:
+            self._rebuilding_children = False
+        return action_items
 
     def _after_diffuser_mode_set(self, item, device, action, mode_name):
         """UI part after a successful diffuser mode change (wx thread)."""
@@ -3283,9 +3365,7 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
         parent = self.tree.GetItemParent(item)
         if not parent.IsOk():
             return
-        self.tree.DeleteChildren(parent)
-        action_items = self._build_meross_device_children(parent, device)
-        self.tree.Expand(parent)
+        action_items = self._rebuild_meross_children(parent, device)
         sel = action_items.get(action) or action_items.get('diffuser_light')
         if sel:
             self.tree.SelectItem(sel)
@@ -3315,381 +3395,404 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
         if handler:
             getattr(self, handler)(device, item)
             return
-        
-        # Diffuser actions. The cloud call runs on a thread (Meross
-        # timeout up to 10 s), UI feedback via _safe_call_after - the same
-        # pattern as _favorite_toggle (__init__.py). Beeps are thread-safe
-        # and stay in the thread as immediate feedback.
-        if action in ['diffuser_light', 'diffuser_strong', 'diffuser_off']:
-            if not self._begin_cloud_action():
-                return
-            mode_name = DIFFUSER_MODE_NAMES.get(action, action)
-            # See _on_tree: the callback belongs to the tree it came from.
-            tree = self.tree
 
-            def diffuser_task():
-                try:
-                    # Set the spray mode via meross_api
-                    self.plugin.set_diffuser_mode(device.uuid, action)
-                    # Update the status
-                    device._update_status()
-                except Exception as e:
-                    _beep(BEEP_ERROR)
-                    log_failure("Failed to set the diffuser mode", e)
-                    # Translators: Error message on a diffuser mode change.
-                    self._safe_call_after(
-                        self._on_tree, tree, ui.message,
-                        _("{name}: error while setting").format(name=device.name))
-                    return
-                finally:
-                    self._cloud_action_running = False
-                # History entry: see plugin.set_diffuser_mode()
-                _beep(BEEP_ON)
-                self._safe_call_after(
-                    self._on_tree, tree, self._after_diffuser_mode_set,
-                    item, device, action, mode_name)
+        # The Meross actions, each in a method of its own (see
+        # _MEROSS_ACTIONS). They stood here as one cascade of four hundred
+        # lines.
+        meross = self._MEROSS_ACTIONS.get(action)
+        if meross:
+            getattr(self, meross)(item, device, channel, action)
 
-            threading.Thread(target=diffuser_task, daemon=True).start()
+    # Meross actions -> method. Unlike the handlers above they also need
+    # the outlet (``channel``) and, for the diffuser, the action itself.
+    _MEROSS_ACTIONS = {
+        'diffuser_light': '_meross_action_diffuser',
+        'diffuser_strong': '_meross_action_diffuser',
+        'diffuser_off': '_meross_action_diffuser',
+        'toggle': '_meross_action_toggle',
+        'light_temperature': '_meross_action_light_temperature',
+        'light_luminance': '_meross_action_light_luminance',
+        'light_rgb': '_meross_action_light_rgb',
+    }
+
+    def _meross_action_diffuser(self, item, device, channel, action):
+        """Sets the spray mode of a diffuser.
+
+        The cloud call runs on a thread (Meross timeout up to 10 s), UI
+        feedback via _safe_call_after - the same pattern as
+        _favorite_toggle (__init__.py). Beeps are thread-safe and stay in
+        the thread as immediate feedback.
+        """
+        if not self._begin_cloud_action():
             return
-        
-        if action == 'toggle':
-            # For a channel: use the channel UUID and channel status
-            if channel:
-                device_uuid = channel.uuid  # format: "parent_uuid_chX"
-                device_name = channel.name
-            else:
-                device_uuid = device.uuid
-                device_name = device.name
+        mode_name = DIFFUSER_MODE_NAMES.get(action, action)
+        # See _on_tree: the callback belongs to the tree it came from.
+        tree = self.tree
 
-            if not self._begin_cloud_action():
-                return
-            # See _on_tree: the callbacks belong to the tree they came from.
-            tree = self.tree
-
-            # The cloud call runs on a thread (Meross up to 10 s, VeSync
-            # up to ~25 s including the retry) - on the wx thread the dialog
-            # and NVDA froze while switching. Error announcements go back to
-            # the UI thread via _safe_call_after; beeps are thread-safe.
-            def toggle_task():
-                try:
-                    # Execute the toggle - the status is only updated AFTER
-                    # success
-                    self.plugin.toggle_device(device_uuid)
-
-                    # Read the new state from the authoritative device object:
-                    # toggle_device switched relative to the REAL current
-                    # status and already updated the object. The former
-                    # ``not old_state`` from the tree would be wrong if the
-                    # state was changed externally between display and click.
-                    new_state = channel.is_on if channel else device.is_on
-
-                    # Now update the local status (AFTER a successful toggle)
-                    if channel:
-                        channel._is_on = new_state
-                        # For channels: also call _update_status() for correct
-                        # diffuser support
-                        channel._update_status()
-                    else:
-                        device._is_on = new_state
-                        # For devices: call _update_status() to read the spray
-                        # mode correctly
-                        device._update_status()
-
-                except TimeoutError as e:
-                    _beep(BEEP_ERROR)
-                    log.warning(f"Timeout while switching {device_name}: {e}")
-                    # Check whether the device is unreachable (most common
-                    # case on timeout)
-                    error_msg = str(e).lower()
-                    if ("nicht erreichbar" in error_msg
-                            or "unreachable" in error_msg
-                            or "offline" in error_msg):
-                        # Translators: Error message when the device is
-                        # unreachable.
-                        msg = _("{name}: unreachable").format(name=device_name)
-                    else:
-                        # Translators: Error message on timeout.
-                        msg = _("{name}: timeout").format(name=device_name)
-                    self._safe_call_after(self._on_tree, tree, ui.message, msg)
-                    # Do NOT change the status on error!
-                    return
-
-                except (ConnectionError, OSError) as e:
-                    _beep(BEEP_ERROR)
-                    log.warning(f"Connection error while switching {device_name}: {e}")
-                    # Check for a general network outage (DNS, no route)
-                    err_str = str(e).lower()
-                    if any(s in err_str for s in ['resolve', 'getaddrinfo', 'dns', 'no route', '10065', '10051']):
-                        # Translators: Error message when there is no internet
-                        # connection.
-                        msg = _("{name}: no internet connection").format(name=device_name)
-                    else:
-                        # Translators: Error message on a general connection
-                        # error.
-                        msg = _("{name}: connection error").format(name=device_name)
-                    self._safe_call_after(self._on_tree, tree, ui.message, msg)
-                    # Do NOT change the status on error!
-                    return
-
-                except RuntimeError as e:
-                    # Offline devices raise RuntimeError
-                    _beep(BEEP_ERROR)
-                    log.warning(f"RuntimeError while switching {device_name}: {e}")
-                    error_msg = str(e).lower()
-                    if "event loop" in error_msg:
-                        # Translators: Message when the connection is being
-                        # re-established.
-                        msg = _("{name}: reconnecting").format(name=device_name)
-                    elif ("offline" in error_msg
-                            or "nicht erreichbar" in error_msg
-                            or "unreachable" in error_msg):
-                        # Translators: Error message when the device is
-                        # unreachable.
-                        msg = _("{name}: unreachable").format(name=device_name)
-                    else:
-                        # Translators: Generic error message with detail text.
-                        msg = _("{name}: error - {error}").format(name=device_name, error=str(e)[:40])
-                    self._safe_call_after(self._on_tree, tree, ui.message, msg)
-                    # Do NOT change the status on error!
-                    return
-
-                except Exception as e:
-                    _beep(BEEP_ERROR)
-                    # No exc_info: could leak tokens/headers in the stack
-                    # trace.
-                    log_failure(f"Failed to switch {device_name}", e)
-                    # Translators: Error message when switching a device
-                    # on/off fails (e.g. cloud unreachable, device offline).
-                    self._safe_call_after(
-                        self._on_tree, tree, ui.message,
-                        _("{name}: switching error").format(name=device_name))
-                    # Do NOT change the status on error!
-                    return
-
-                finally:
-                    self._cloud_action_running = False
-
-                # Short message + sound
-                _beep(BEEP_ON if new_state else BEEP_OFF)
-
-                # The history entry is written in plugin.toggle_device(),
-                # the shared bottleneck of dialog AND favorites gestures.
-                # Here it would be a duplicate and still miss the gestures.
-                self._safe_call_after(
-                    self._on_tree, tree, self._after_toggle_ok,
-                    item, device, channel, device_name, new_state)
-
-            threading.Thread(target=toggle_task, daemon=True).start()
-        
-        # LAMP ACTIONS
-        elif action == 'light_temperature':
+        def diffuser_task():
             try:
-                # Fetch the current color temperature
-                temp = device.get_color_temperature()
-                
-                # Extended selection with descriptions for screen readers
-                # Translators: Choices for the light color (with description).
-                choices = [
-                    _("Warm white - cozy, warm light like candlelight "
-                      "(approx. 2700K)"),
-                    _("Daylight - neutral, natural light for working (approx. "
-                      "4000K)"),
-                    _("Cool white - bright, bluish light for concentration "
-                      "(approx. 6500K)"),
-                ]
-                
-                # Help text with the current value
-                # Translators: Help text in the light color dialog.
-                help_text = _("Choose a light color for {name}.").format(name=device.name) + "\n"
-                if temp is not None:
-                    if temp <= 33:
-                        # Translators: Current light color in the help text.
-                        help_text += _("Current setting: warm white") + "\n"
-                    elif temp <= 66:
-                        # Translators: Spoken in the dialog that sets the light
-                        # colour: what is set at the moment.
-                        help_text += _("Current setting: daylight") + "\n"
+                # Set the spray mode via meross_api
+                self.plugin.set_diffuser_mode(device.uuid, action)
+                # Update the status
+                device._update_status()
+            except Exception as e:
+                _beep(BEEP_ERROR)
+                log_failure("Failed to set the diffuser mode", e)
+                # Translators: Error message on a diffuser mode change.
+                self._safe_call_after(
+                    self._on_tree, tree, ui.message,
+                    _("{name}: error while setting").format(name=device.name))
+                return
+            finally:
+                self._cloud_action_running = False
+            # History entry: see plugin.set_diffuser_mode()
+            _beep(BEEP_ON)
+            self._safe_call_after(
+                self._on_tree, tree, self._after_diffuser_mode_set,
+                item, device, action, mode_name)
+
+        threading.Thread(target=diffuser_task, daemon=True).start()
+        return
+
+    def _meross_action_toggle(self, item, device, channel, action):
+        """Switches a Meross device or one outlet of it on or off."""
+        # For a channel: use the channel UUID and channel status
+        if channel:
+            device_uuid = channel.uuid  # format: "parent_uuid_chX"
+            device_name = channel.name
+        else:
+            device_uuid = device.uuid
+            device_name = device.name
+
+        if not self._begin_cloud_action():
+            return
+        # See _on_tree: the callbacks belong to the tree they came from.
+        tree = self.tree
+
+        # The cloud call runs on a thread (Meross up to 10 s, VeSync
+        # up to ~25 s including the retry) - on the wx thread the dialog
+        # and NVDA froze while switching. Error announcements go back to
+        # the UI thread via _safe_call_after; beeps are thread-safe.
+        def toggle_task():
+            try:
+                # Execute the toggle - the status is only updated AFTER
+                # success
+                self.plugin.toggle_device(device_uuid)
+
+                # Read the new state from the authoritative device object:
+                # toggle_device switched relative to the REAL current
+                # status and already updated the object. The former
+                # ``not old_state`` from the tree would be wrong if the
+                # state was changed externally between display and click.
+                new_state = channel.is_on if channel else device.is_on
+
+                # Now update the local status (AFTER a successful toggle)
+                if channel:
+                    channel._is_on = new_state
+                    # For channels: also call _update_status() for correct
+                    # diffuser support
+                    channel._update_status()
+                else:
+                    device._is_on = new_state
+                    # For devices: call _update_status() to read the spray
+                    # mode correctly
+                    device._update_status()
+
+            except TimeoutError as e:
+                _beep(BEEP_ERROR)
+                log.warning(f"Timeout while switching {device_name}: {e}")
+                # Check whether the device is unreachable (most common
+                # case on timeout)
+                error_msg = str(e).lower()
+                if ("nicht erreichbar" in error_msg
+                        or "unreachable" in error_msg
+                        or "offline" in error_msg):
+                    # Translators: Error message when the device is
+                    # unreachable.
+                    msg = _("{name}: unreachable").format(name=device_name)
+                else:
+                    # Translators: Error message on timeout.
+                    msg = _("{name}: timeout").format(name=device_name)
+                self._safe_call_after(self._on_tree, tree, ui.message, msg)
+                # Do NOT change the status on error!
+                return
+
+            except (ConnectionError, OSError) as e:
+                _beep(BEEP_ERROR)
+                log.warning(f"Connection error while switching {device_name}: {e}")
+                # Check for a general network outage (DNS, no route)
+                err_str = str(e).lower()
+                if any(s in err_str for s in ['resolve', 'getaddrinfo', 'dns', 'no route', '10065', '10051']):
+                    # Translators: Error message when there is no internet
+                    # connection.
+                    msg = _("{name}: no internet connection").format(name=device_name)
+                else:
+                    # Translators: Error message on a general connection
+                    # error.
+                    msg = _("{name}: connection error").format(name=device_name)
+                self._safe_call_after(self._on_tree, tree, ui.message, msg)
+                # Do NOT change the status on error!
+                return
+
+            except RuntimeError as e:
+                # Offline devices raise RuntimeError
+                _beep(BEEP_ERROR)
+                log.warning(f"RuntimeError while switching {device_name}: {e}")
+                error_msg = str(e).lower()
+                if "event loop" in error_msg:
+                    # Translators: Message when the connection is being
+                    # re-established.
+                    msg = _("{name}: reconnecting").format(name=device_name)
+                elif ("offline" in error_msg
+                        or "nicht erreichbar" in error_msg
+                        or "unreachable" in error_msg):
+                    # Translators: Error message when the device is
+                    # unreachable.
+                    msg = _("{name}: unreachable").format(name=device_name)
+                else:
+                    # Translators: Generic error message with detail text.
+                    msg = _("{name}: error - {error}").format(name=device_name, error=str(e)[:40])
+                self._safe_call_after(self._on_tree, tree, ui.message, msg)
+                # Do NOT change the status on error!
+                return
+
+            except Exception as e:
+                _beep(BEEP_ERROR)
+                # No exc_info: could leak tokens/headers in the stack
+                # trace.
+                log_failure(f"Failed to switch {device_name}", e)
+                # Translators: Error message when switching a device
+                # on/off fails (e.g. cloud unreachable, device offline).
+                self._safe_call_after(
+                    self._on_tree, tree, ui.message,
+                    _("{name}: switching error").format(name=device_name))
+                # Do NOT change the status on error!
+                return
+
+            finally:
+                self._cloud_action_running = False
+
+            # Short message + sound
+            _beep(BEEP_ON if new_state else BEEP_OFF)
+
+            # The history entry is written in plugin.toggle_device(),
+            # the shared bottleneck of dialog AND favorites gestures.
+            # Here it would be a duplicate and still miss the gestures.
+            self._safe_call_after(
+                self._on_tree, tree, self._after_toggle_ok,
+                item, device, channel, device_name, new_state)
+
+        threading.Thread(target=toggle_task, daemon=True).start()
+
+    def _meross_action_light_temperature(self, item, device, channel, action):
+        """Asks for a colour temperature and sets it."""
+        try:
+            # Fetch the current color temperature
+            temp = device.get_color_temperature()
+
+            # Extended selection with descriptions for screen readers
+            # Translators: Choices for the light color (with description).
+            choices = [
+                _("Warm white - cozy, warm light like candlelight "
+                  "(approx. 2700K)"),
+                _("Daylight - neutral, natural light for working (approx. "
+                  "4000K)"),
+                _("Cool white - bright, bluish light for concentration "
+                  "(approx. 6500K)"),
+            ]
+
+            # Help text with the current value
+            # Translators: Help text in the light color dialog.
+            help_text = _("Choose a light color for {name}.").format(name=device.name) + "\n"
+            if temp is not None:
+                if temp <= 33:
+                    # Translators: Current light color in the help text.
+                    help_text += _("Current setting: warm white") + "\n"
+                elif temp <= 66:
+                    # Translators: Spoken in the dialog that sets the light
+                    # colour: what is set at the moment.
+                    help_text += _("Current setting: daylight") + "\n"
+                else:
+                    # Translators: Spoken in the dialog that sets the light
+                    # colour: what is set at the moment.
+                    help_text += _("Current setting: cool white") + "\n"
+            # Translators: Usage hint in the light color dialog.
+            help_text += _("Navigate with arrow keys, Enter to confirm.")
+
+            dlg = wx.SingleChoiceDialog(
+                self, 
+                help_text, 
+                # Translators: Title of the light color dialog.
+                _("Color temperature for {name}").format(name=device.name),
+                choices
+            )
+
+            # Preselection based on the current value
+            if temp is not None:
+                if temp <= 33:
+                    dlg.SetSelection(0)
+                elif temp <= 66:
+                    dlg.SetSelection(1)
+                else:
+                    dlg.SetSelection(2)
+
+            if dlg.ShowModal() == wx.ID_OK:
+                selection = dlg.GetSelection()
+                mode_map = {0: 'warm', 1: 'daylight', 2: 'cool'}
+                name_map = {i: MEROSS_WHITE_PRESET_NAMES[k]
+                            for i, k in mode_map.items()}
+                temp_map = {0: 0, 1: 50, 2: 100}  # temperature values for the cache
+
+                mode_key = mode_map[selection]
+                mode_name = name_map[selection]
+                temp_value = temp_map[selection]
+
+                def white_set(_result):
+                    # Set the mode to white and cache the temperature (for
+                    # a correct display)
+                    if hasattr(device, 'set_light_mode'):
+                        device.set_light_mode('white', temperature=temp_value)
                     else:
-                        # Translators: Spoken in the dialog that sets the light
-                        # colour: what is set at the moment.
-                        help_text += _("Current setting: cool white") + "\n"
-                # Translators: Usage hint in the light color dialog.
-                help_text += _("Navigate with arrow keys, Enter to confirm.")
-                
-                dlg = wx.SingleChoiceDialog(
-                    self, 
-                    help_text, 
-                    # Translators: Title of the light color dialog.
-                    _("Color temperature for {name}").format(name=device.name),
-                    choices
-                )
-                
-                # Preselection based on the current value
-                if temp is not None:
-                    if temp <= 33:
-                        dlg.SetSelection(0)
-                    elif temp <= 66:
-                        dlg.SetSelection(1)
+                        if hasattr(device, '_light_mode'):
+                            device._light_mode = 'white'
+                        if hasattr(device, '_cached_temperature'):
+                            device._cached_temperature = temp_value
+                        if hasattr(device, '_cached_rgb'):
+                            device._cached_rgb = None
+                    _beep(BEEP_ON)
+                    # Translators: Confirmation after a light color change.
+                    ui.message(_("{name}: {mode} set").format(name=device.name, mode=mode_name))
+                    try:
+                        parent = self.tree.GetItemParent(item)
+                        # skip_status_update=True: keep the local cache
+                        self._update_device_item(parent, {'device': device}, skip_status_update=True)
+                        self.tree.Expand(parent)
+                    except Exception as e:
+                        log.debug(f"Failed to refresh the tree: {e}")
+
+                def white_failed(error):
+                    if isinstance(error, TimeoutError):
+                        # Translators: Error message on timeout.
+                        ui.message(_("{name}: timeout").format(name=device.name))
                     else:
-                        dlg.SetSelection(2)
-                
-                if dlg.ShowModal() == wx.ID_OK:
-                    selection = dlg.GetSelection()
-                    mode_map = {0: 'warm', 1: 'daylight', 2: 'cool'}
-                    name_map = {i: MEROSS_WHITE_PRESET_NAMES[k]
-                                for i, k in mode_map.items()}
-                    temp_map = {0: 0, 1: 50, 2: 100}  # temperature values for the cache
-                    
-                    mode_key = mode_map[selection]
-                    mode_name = name_map[selection]
-                    temp_value = temp_map[selection]
-                    
-                    def white_set(_result):
-                        # Set the mode to white and cache the temperature (for
-                        # a correct display)
-                        if hasattr(device, 'set_light_mode'):
-                            device.set_light_mode('white', temperature=temp_value)
-                        else:
-                            if hasattr(device, '_light_mode'):
-                                device._light_mode = 'white'
-                            if hasattr(device, '_cached_temperature'):
-                                device._cached_temperature = temp_value
-                            if hasattr(device, '_cached_rgb'):
-                                device._cached_rgb = None
+                        # Translators: Error message when setting the color
+                        # temperature.
+                        ui.message(_("{name}: color temperature cannot be set").format(name=device.name))
+
+                # Off the wx thread: a lamp that does not answer kept
+                # NVDA itself frozen for up to two minutes.
+                self._run_cloud_call(
+                    "Meross light colour",
+                    lambda: self.plugin.api.set_light_white(
+                        uuid=device.uuid, white_type=mode_key),
+                    white_set, on_error=white_failed,
+                    # Preset key, not its label - "Light color changed"
+                    # already names what happened.
+                    worker_done=lambda _r: get_history().log_action(
+                        device, 'light_temperature', str(mode_key)))
+
+            dlg.Destroy()
+
+        except Exception as e:
+            _beep(BEEP_ERROR)
+            log_failure("Failed to open the colour temperature dialog", e)
+            # Translators: Error message when opening a sub-dialog.
+            ui.message(_("{name}: error opening the dialog").format(name=device.name))
+
+    def _meross_action_light_luminance(self, item, device, channel, action):
+        """Asks for a brightness and sets it."""
+        try:
+            # Fetch the current value for the preselection
+            current_luminance = device.get_luminance()
+            default_value = str(current_luminance) if current_luminance is not None else "50"
+
+            # Detailed help text for screen readers
+            # Translators: Help texts in the brightness dialog.
+            help_text = _("Enter the brightness for {name}.").format(name=device.name) + "\n"
+            # Translators: Explanation in the dialog that sets the
+            # brightness.
+            help_text += _("Value between 0 (off) and 100 (maximum "
+                           "brightness).") + "\n"
+            if current_luminance is not None:
+                # Translators: Shown in the dialog that sets the
+                # brightness: the value set at the moment.
+                help_text += _("Current brightness: {value}%").format(value=current_luminance)
+
+            dlg = wx.TextEntryDialog(
+                self, 
+                help_text, 
+                # Translators: Title of the brightness dialog.
+                _("Brightness for {name}").format(name=device.name),
+                default_value
+            )
+
+            if dlg.ShowModal() == wx.ID_OK:
+                try:
+                    input_value = dlg.GetValue().strip()
+
+                    # Remove a percent sign if present
+                    input_value = input_value.replace('%', '').strip()
+
+                    luminance = int(input_value)
+                    if not (0 <= luminance <= 100):
+                        tones.beep(300, 100)
+                        # Translators: Error message for a brightness value
+                        # out of range.
+                        ui.message(_("Invalid value: {value}. Allowed: 0 "
+                                     "to 100.").format(value=luminance))
+                        dlg.Destroy()
+                        return
+
+                    def brightness_set(_result):
                         _beep(BEEP_ON)
-                        # Translators: Confirmation after a light color change.
-                        ui.message(_("{name}: {mode} set").format(name=device.name, mode=mode_name))
+                        # Translators: Confirmation after a brightness
+                        # change.
+                        ui.message(_("{name}: brightness set to {percent}%").format(
+                            name=device.name, percent=luminance))
                         try:
                             parent = self.tree.GetItemParent(item)
-                            # skip_status_update=True: keep the local cache
-                            self._update_device_item(parent, {'device': device}, skip_status_update=True)
+                            self._update_device_item(parent, {'device': device})
                             self.tree.Expand(parent)
                         except Exception as e:
                             log.debug(f"Failed to refresh the tree: {e}")
 
-                    def white_failed(error):
+                    def brightness_failed(error):
                         if isinstance(error, TimeoutError):
                             # Translators: Error message on timeout.
                             ui.message(_("{name}: timeout").format(name=device.name))
                         else:
-                            # Translators: Error message when setting the color
-                            # temperature.
-                            ui.message(_("{name}: color temperature cannot be set").format(name=device.name))
+                            # Translators: Error message when setting the
+                            # brightness.
+                            ui.message(_("{name}: brightness cannot be set").format(name=device.name))
 
-                    # Off the wx thread: a lamp that does not answer kept
-                    # NVDA itself frozen for up to two minutes.
+                    # Off the wx thread, as the colour above.
                     self._run_cloud_call(
-                        "Meross light colour",
-                        lambda: self.plugin.api.set_light_white(
-                            uuid=device.uuid, white_type=mode_key),
-                        white_set, on_error=white_failed,
-                        # Preset key, not its label - "Light color changed"
-                        # already names what happened.
+                        "Meross brightness",
+                        lambda: self.plugin.api.set_light_luminance(
+                            uuid=device.uuid, luminance=luminance),
+                        brightness_set, on_error=brightness_failed,
                         worker_done=lambda _r: get_history().log_action(
-                            device, 'light_temperature', str(mode_key)))
-                
-                dlg.Destroy()
-                
-            except Exception as e:
-                _beep(BEEP_ERROR)
-                log_failure("Failed to open the colour temperature dialog", e)
-                # Translators: Error message when opening a sub-dialog.
-                ui.message(_("{name}: error opening the dialog").format(name=device.name))
-        
-        elif action == 'light_luminance':
-            try:
-                # Fetch the current value for the preselection
-                current_luminance = device.get_luminance()
-                default_value = str(current_luminance) if current_luminance is not None else "50"
-                
-                # Detailed help text for screen readers
-                # Translators: Help texts in the brightness dialog.
-                help_text = _("Enter the brightness for {name}.").format(name=device.name) + "\n"
-                # Translators: Explanation in the dialog that sets the
-                # brightness.
-                help_text += _("Value between 0 (off) and 100 (maximum "
-                               "brightness).") + "\n"
-                if current_luminance is not None:
-                    # Translators: Shown in the dialog that sets the
-                    # brightness: the value set at the moment.
-                    help_text += _("Current brightness: {value}%").format(value=current_luminance)
-                
-                dlg = wx.TextEntryDialog(
-                    self, 
-                    help_text, 
-                    # Translators: Title of the brightness dialog.
-                    _("Brightness for {name}").format(name=device.name),
-                    default_value
-                )
-                
-                if dlg.ShowModal() == wx.ID_OK:
-                    try:
-                        input_value = dlg.GetValue().strip()
-                        
-                        # Remove a percent sign if present
-                        input_value = input_value.replace('%', '').strip()
-                        
-                        luminance = int(input_value)
-                        if not (0 <= luminance <= 100):
-                            tones.beep(300, 100)
-                            # Translators: Error message for a brightness value
-                            # out of range.
-                            ui.message(_("Invalid value: {value}. Allowed: 0 "
-                                         "to 100.").format(value=luminance))
-                            dlg.Destroy()
-                            return
-                        
-                        def brightness_set(_result):
-                            _beep(BEEP_ON)
-                            # Translators: Confirmation after a brightness
-                            # change.
-                            ui.message(_("{name}: brightness set to {percent}%").format(
-                                name=device.name, percent=luminance))
-                            try:
-                                parent = self.tree.GetItemParent(item)
-                                self._update_device_item(parent, {'device': device})
-                                self.tree.Expand(parent)
-                            except Exception as e:
-                                log.debug(f"Failed to refresh the tree: {e}")
+                            device, 'light_luminance', f"{luminance}%"))
 
-                        def brightness_failed(error):
-                            if isinstance(error, TimeoutError):
-                                # Translators: Error message on timeout.
-                                ui.message(_("{name}: timeout").format(name=device.name))
-                            else:
-                                # Translators: Error message when setting the
-                                # brightness.
-                                ui.message(_("{name}: brightness cannot be set").format(name=device.name))
+                except ValueError:
+                    tones.beep(300, 100)
+                    # Translators: Error message on non-numeric brightness
+                    # input.
+                    ui.message(_("Invalid input. Allowed: a number from 0 "
+                                 "to 100."))
 
-                        # Off the wx thread, as the colour above.
-                        self._run_cloud_call(
-                            "Meross brightness",
-                            lambda: self.plugin.api.set_light_luminance(
-                                uuid=device.uuid, luminance=luminance),
-                            brightness_set, on_error=brightness_failed,
-                            worker_done=lambda _r: get_history().log_action(
-                                device, 'light_luminance', f"{luminance}%"))
-                        
-                    except ValueError:
-                        tones.beep(300, 100)
-                        # Translators: Error message on non-numeric brightness
-                        # input.
-                        ui.message(_("Invalid input. Allowed: a number from 0 "
-                                     "to 100."))
-                        
-                dlg.Destroy()
-                
-            except Exception as e:
-                _beep(BEEP_ERROR)
-                log_failure("Failed to open the brightness dialog", e)
-                # Translators: Error message when opening the brightness
-                # dialog.
-                ui.message(_("{name}: dialog error").format(name=device.name))
-        
-        elif action == 'light_rgb':
-            # Show the accessible color picker dialog
-            self._show_color_picker_dialog(device, item)
+            dlg.Destroy()
 
+        except Exception as e:
+            _beep(BEEP_ERROR)
+            log_failure("Failed to open the brightness dialog", e)
+            # Translators: Error message when opening the brightness
+            # dialog.
+            ui.message(_("{name}: dialog error").format(name=device.name))
+
+    def _meross_action_light_rgb(self, item, device, channel, action):
+        """Shows the accessible colour picker dialog."""
+        self._show_color_picker_dialog(device, item)
 
     def _on_refresh(self, event):
         """Refreshes the device list - OPTIMIZED for faster updates"""

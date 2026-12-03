@@ -95,6 +95,58 @@ def _update_cost(device):
     return max(1, cost)
 
 
+# ---- One thread excepthook for all Meross sessions ----
+# paho-mqtt's thread dies with "Event loop is closed" when a message arrives
+# after the session's event loop has gone (known meross_iot issue).
+# threading.excepthook is PROCESS-WIDE, so the hook filters strictly and
+# hands everything else to the hook that was there before.
+#
+# Installed once and counted. Every session used to install a hook of its
+# own and put the previous one back when it ended - but only if its own was
+# still the current one. With two sessions overlapping (the credential check
+# of the settings beside the running session, a re-login) the order never
+# worked out, and the hook of a session long gone stayed in the process.
+_excepthook_lock = threading.Lock()
+_excepthook_users = 0
+_excepthook_original = None
+
+
+def _mqtt_safe_excepthook(args):
+    if (isinstance(args.exc_value, RuntimeError)
+            and "Event loop is closed" in str(args.exc_value)
+            and args.thread and 'paho-mqtt' in (args.thread.name or '')):
+        log.debug("MQTT thread: event loop already closed (harmless, ignored)")
+        return
+    original = _excepthook_original
+    if original is not None:
+        original(args)
+
+
+def _acquire_excepthook():
+    global _excepthook_users, _excepthook_original
+    with _excepthook_lock:
+        _excepthook_users += 1
+        current = getattr(threading, 'excepthook', None)
+        if current is not None and current is not _mqtt_safe_excepthook:
+            _excepthook_original = current
+            threading.excepthook = _mqtt_safe_excepthook
+
+
+def _release_excepthook():
+    global _excepthook_users, _excepthook_original
+    with _excepthook_lock:
+        _excepthook_users = max(0, _excepthook_users - 1)
+        if _excepthook_users:
+            return
+        # Put the previous hook back only if ours is still installed -
+        # otherwise a hook set by another party in the meantime would be
+        # silently overwritten.
+        if (_excepthook_original is not None
+                and threading.excepthook is _mqtt_safe_excepthook):
+            threading.excepthook = _excepthook_original
+        _excepthook_original = None
+
+
 class MerossAPI:
     """Meross cloud API handler"""
     
@@ -311,6 +363,30 @@ class MerossAPI:
         except Exception as e:
             log.debug(f"Failed to process the push notification: {e}")
     
+    @staticmethod
+    def _known_toggle_state(wrapped_device, channels, is_multi_channel, ch_num):
+        """The on/off state the add-on currently shows for a device or outlet.
+
+        None when there is nothing trustworthy to compare with: no wrapper,
+        an offline stand-in (its state is a default, not a reading) or a
+        state meross_iot has not delivered yet.
+        """
+        if wrapped_device is None or getattr(wrapped_device, 'is_offline', False):
+            return None
+        try:
+            if is_multi_channel:
+                for ch in channels:
+                    if getattr(ch, 'channel_index', None) == ch_num:
+                        state = ch.is_on
+                        break
+                else:
+                    return None
+            else:
+                state = wrapped_device.is_on
+        except Exception:
+            return None
+        return state if isinstance(state, bool) else None
+
     def _process_toggle_notification(self, device_uuid, raw_data, target_devices=None):
         """Processes toggle notifications (on/off)"""
         try:
@@ -380,6 +456,14 @@ class MerossAPI:
                         wrapped_device = wd
                         break
 
+            # A device the registry does not know (offline at the sign-in,
+            # switched before its late registration was through) still has a
+            # name here: its offline wrapper carries the one from the account.
+            # Without this the change was announced, and written to the
+            # history, as the translated placeholder "Unknown device".
+            if raw_device_obj is None and wrapped_device is not None:
+                device_name = getattr(wrapped_device, 'name', None) or device_name
+
             is_multi_channel = bool(
                 wrapped_device is not None
                 and getattr(wrapped_device, 'is_multi_channel', False))
@@ -422,13 +506,20 @@ class MerossAPI:
                 # Cache key: UUID + channel for multi-channel, only UUID for
                 # single-channel
                 cache_key = f"{actual_uuid}_{ch_num}" if is_multi_channel else actual_uuid
-                cached_state = self._device_state_cache.get(cache_key)
-                
+                # Compared against what the add-on shows, not only against
+                # the last push: a power strip reports EVERY outlet in each
+                # push, and the cache is empty after a sign-in. The first push
+                # then announced - and wrote to the history as switched
+                # elsewhere - the outlet nobody had touched ("garden: shed
+                # light: off" when only the garden light was switched on).
+                known = self._known_toggle_state(
+                    wrapped_device, channels, is_multi_channel, ch_num)
+                cached_state = (known if known is not None
+                                else self._device_state_cache.get(cache_key))
+                self._device_state_cache[cache_key] = ch_state
+
                 if cached_state == ch_state:
                     continue
-                
-                # The status has changed!
-                self._device_state_cache[cache_key] = ch_state
                 
                 # Find the channel name
                 ch_name = device_name  # fallback
@@ -480,30 +571,10 @@ class MerossAPI:
         self.loop = asyncio.new_event_loop()
         asyncio.set_event_loop(self.loop)
         
-        # Install a thread excepthook: catches the "Event loop is closed" crash
-        # from the paho-mqtt thread that occurs when MQTT messages arrive after
-        # the event loop cleanup (known meross_iot issue).
-        # CAUTION: threading.excepthook is PROCESS-WIDE - swapping it
-        # affects all of NVDA and every add-on while the loop runs. The hook
-        # therefore filters strictly (only RuntimeError "Event loop is
-        # closed" from paho-mqtt threads) and passes everything else to the
-        # original hook; it is swapped back only if it is still installed
-        # (see the finally below).
-        original_excepthook = getattr(threading, 'excepthook', None)
-        
-        def _mqtt_safe_excepthook(args):
-            # Ignore RuntimeError "Event loop is closed" from paho-mqtt
-            if (isinstance(args.exc_value, RuntimeError) and 
-                "Event loop is closed" in str(args.exc_value) and
-                args.thread and 'paho-mqtt' in (args.thread.name or '')):
-                log.debug("MQTT thread: event loop already closed (harmless, ignored)")
-                return
-            # Handle all other exceptions normally
-            if original_excepthook:
-                original_excepthook(args)
-        
-        threading.excepthook = _mqtt_safe_excepthook
-        
+        # The thread excepthook that swallows paho-mqtt's "Event loop is
+        # closed" - shared by all sessions, see _acquire_excepthook.
+        _acquire_excepthook()
+
         try:
             # Run the loop blocking until _cleanup() stops it via
             # call_soon_threadsafe(self.loop.stop). Previously a busy poll ran
@@ -528,12 +599,7 @@ class MerossAPI:
                     log.info("Event loop shut down cleanly")
                 except Exception as e:
                     log.debug(f"Event loop close error: {e}")
-                # Only restore the excepthook if OURS is still installed -
-                # otherwise a hook set by another party in the meantime would
-                # be silently overwritten.
-                if (original_excepthook
-                        and threading.excepthook is _mqtt_safe_excepthook):
-                    threading.excepthook = original_excepthook
+                _release_excepthook()
     
     def _run_async(self, coro, timeout=120):
         """Runs a coroutine on the event loop thread.
@@ -715,7 +781,13 @@ class MerossAPI:
         try:
             log.info(f"Meross: device {uuid} not registered - starting a targeted discovery")
             await self.manager.async_device_discovery(meross_device_uuid=uuid)
-            log.info(f"Meross: device {uuid} registered late")
+            # Said only when it is true: the discovery enrols a device only
+            # if the account lists it as online by now.
+            if self.manager.find_devices(device_uuids=[uuid]):
+                log.info(f"Meross: device {uuid} registered late")
+            else:
+                log.info(f"Meross: device {uuid} still not listed as online "
+                         f"- not registered")
         except Exception as e:
             log.debug(f"Targeted discovery for {uuid} failed: {type(e).__name__}: {e}")
     
@@ -1194,7 +1266,7 @@ class MerossAPI:
         # were this one's.
         self.last_update_report = {'devices_ok': None, 'devices_total': None,
                                    'answered': [], 'missing': [],
-                                   'discovered': []}
+                                   'discovered': [], 'revived': []}
         
         async def _update_status():
             # Import for specific exception types
@@ -1209,9 +1281,11 @@ class MerossAPI:
 
             # Parallel update function for a single device
             async def update_single_device(meross_device):
-                # Skip offline devices
-                if hasattr(meross_device, 'is_offline') and meross_device.is_offline:
-                    return (False, None)  # do not update offline devices
+                # Skip the stand-ins of offline devices. A real device that
+                # only reports itself offline is still asked: the answer is
+                # how its object is renewed after a re-enrolment.
+                if getattr(meross_device, '_marked_offline', False):
+                    return (False, None)
 
                 # Find the original device first - this wrapper's own one,
                 # not merely the first with its uuid (see _own_device). A
@@ -1332,9 +1406,50 @@ class MerossAPI:
             # hub itself represents its group when it is in the list: its
             # update brings the values of every sensor on it, a sensor's own
             # update only its own.
+            # Devices that were offline at the sign-in and have come online
+            # since. Their wrapper is a MerossOfflineDevice, which every poll
+            # skips - so a plug that was unplugged at NVDA's start stayed
+            # "offline" in the menu until the next start, while its switching
+            # was announced and written to the history all along (log of
+            # 2026-11-12: twelve devices registered late over the day, and
+            # 684 polls reporting "22 online of 41" without a change). Once
+            # the registry holds the device, the caller gets a real wrapper
+            # to put in the offline one's place.
+            #
+            # The device is asked once before it is wrapped. meross_iot
+            # enrols a device without reading its state, and a wrapper built
+            # on it before that showed "Off" until the next poll - while
+            # meross_iot logged an ERROR ("Please invoke async_update()")
+            # for every device that came back. Charged like a poll; without
+            # budget, or without an answer, the stand-in stays until the
+            # next poll tries again.
+            revived = []
+            for d in devices:
+                if not (isinstance(d, MerossOfflineDevice)
+                        and getattr(d, 'is_offline', False)
+                        and not getattr(d, '_subdevice_id', None)):
+                    continue
+                try:
+                    own = _own_device(
+                        d, self.manager.find_devices(device_uuids=[d.uuid]))
+                    if (own is None or getattr(own, 'online_status', None)
+                            != _meross.OnlineStatus.ONLINE):
+                        continue
+                    if not self._consume_budget(d.uuid, _update_cost(own),
+                                                reserve=MEROSS_BUDGET_RESERVE):
+                        continue
+                    await asyncio.wait_for(own.async_update(), timeout=5.0)
+                    revived.append(MerossDevice(own))
+                    log.info(f"Meross device reachable again: {d.name} "
+                             f"({d.type})")
+                except Exception as e:
+                    log.debug(f"Revival check failed for "
+                              f"{getattr(d, 'name', '?')}: {e}")
+            self.last_update_report['revived'] = revived
+
             uuid_groups = {}
             for d in devices:
-                if getattr(d, 'is_offline', False):
+                if getattr(d, '_marked_offline', False):
                     continue
                 uuid_groups.setdefault(d.uuid, []).append(d)
             for grp in uuid_groups.values():
@@ -1490,13 +1605,14 @@ class MerossAPI:
             self.last_update_report = {
                 'devices_ok': updated, 'devices_total': updated + failed,
                 'answered': answered, 'missing': missing,
-                'discovered': discovered}
+                'discovered': discovered, 'revived': revived}
         
         try:
             # PARALLEL updates are MUCH faster - aggressive timeout! Only
             # online devices count for the timeout (offline ones are skipped
             # immediately)
-            online_devices = [d for d in devices if not (hasattr(d, 'is_offline') and d.is_offline)]
+            online_devices = [d for d in devices
+                              if not getattr(d, '_marked_offline', False)]
             # OPTIMIZED: 10s minimum (hubs need up to 8s), plus 0.2s per device
             timeout = max(10, len(online_devices) * 0.2)
             log.debug(f"Parallel update ({len(online_devices)} online of {len(devices)}) with timeout: {timeout:.1f}s")

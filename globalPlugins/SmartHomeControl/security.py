@@ -276,6 +276,47 @@ class _DATA_BLOB(ctypes.Structure):
     ]
 
 
+_DPAPI = None
+
+
+def _dpapi():
+    """CryptProtectData, CryptUnprotectData and LocalFree, with signatures.
+
+    Called through ctypes.windll without declared argument types, every
+    argument goes as a C int unless ctypes can tell otherwise - on a 64-bit
+    NVDA a pointer passed that way is cut to 32 bits. The calls here happened
+    to pass objects ctypes converts correctly; declaring the types makes that
+    a property of the functions instead of a habit of the callers.
+
+    On DLL handles of the add-on's own: ctypes.windll hands every caller in
+    the process the SAME function objects, so types declared there would
+    change the calls of NVDA and of every other add-on as well.
+    """
+    global _DPAPI
+    if _DPAPI is None:
+        crypt32 = ctypes.WinDLL("crypt32")
+        kernel32 = ctypes.WinDLL("kernel32")
+        blob_p = ctypes.POINTER(_DATA_BLOB)
+        void_p = ctypes.c_void_p
+        dword = ctypes.wintypes.DWORD
+
+        protect = crypt32.CryptProtectData
+        protect.argtypes = [blob_p, ctypes.c_wchar_p, blob_p, void_p, void_p,
+                            dword, blob_p]
+        protect.restype = ctypes.wintypes.BOOL
+
+        unprotect = crypt32.CryptUnprotectData
+        unprotect.argtypes = [blob_p, void_p, blob_p, void_p, void_p, dword,
+                              blob_p]
+        unprotect.restype = ctypes.wintypes.BOOL
+
+        local_free = kernel32.LocalFree
+        local_free.argtypes = [void_p]
+        local_free.restype = void_p
+        _DPAPI = (protect, unprotect, local_free)
+    return _DPAPI
+
+
 def encrypt_dpapi(plaintext):
     """Encrypts a string with Windows DPAPI (bound to the Windows user).
 
@@ -295,8 +336,9 @@ def encrypt_dpapi(plaintext):
         input_blob.pbData = (ctypes.c_byte * len(data))(*data)
         output_blob = _DATA_BLOB()
 
+        protect, _unprotect, local_free = _dpapi()
         # CryptProtectData - encrypts bound to the current Windows user
-        success = ctypes.windll.crypt32.CryptProtectData(
+        success = protect(
             ctypes.byref(input_blob),  # pDataIn
             None,                       # szDataDescr (optional)
             None,                       # pOptionalEntropy
@@ -316,7 +358,7 @@ def encrypt_dpapi(plaintext):
         ).contents)
 
         # Free the Windows-allocated memory
-        ctypes.windll.kernel32.LocalFree(output_blob.pbData)
+        local_free(ctypes.cast(output_blob.pbData, ctypes.c_void_p))
 
         # Return as base64 with prefix
         return "DPAPI:" + base64.b64encode(encrypted).decode('ascii')
@@ -349,7 +391,8 @@ def decrypt_dpapi(encrypted):
             input_blob.pbData = (ctypes.c_byte * len(encrypted_bytes))(*encrypted_bytes)
             output_blob = _DATA_BLOB()
 
-            success = ctypes.windll.crypt32.CryptUnprotectData(
+            _protect, unprotect, local_free = _dpapi()
+            success = unprotect(
                 ctypes.byref(input_blob),
                 None, None, None, None, 0,
                 ctypes.byref(output_blob)
@@ -363,7 +406,7 @@ def decrypt_dpapi(encrypted):
                 ctypes.POINTER(ctypes.c_byte * output_blob.cbData)
             ).contents)
 
-            ctypes.windll.kernel32.LocalFree(output_blob.pbData)
+            local_free(ctypes.cast(output_blob.pbData, ctypes.c_void_p))
 
             return decrypted.decode('utf-8')
 

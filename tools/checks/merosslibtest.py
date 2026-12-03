@@ -356,13 +356,257 @@ def test_outlet_push(api_mod):
           str(heard))
 
 
+def test_strip_first_push(api_mod):
+    print('== Der erste Push einer Leiste meldet nur die geschaltete Steckdose ==')
+    # NVDA-Log vom 18.11.2026, 16:35: Ein Timer schaltete "Garten
+    # Beleuchtung" ein. Die Leiste schickt im Push JEDE Steckdose mit, der
+    # Vergleichsspeicher war seit der Anmeldung leer - angesagt und als
+    # "extern" in den Verlauf geschrieben wurde auch "Huettenbeleuchtung:
+    # aus", die seit dem Vorabend aus war.
+    api = object.__new__(api_mod.MerossAPI)
+    api._device_state_cache = {}
+    api._wrapped_devices_lock = threading.Lock()
+    api.manager = None
+    heard = []
+
+    class Outlet:
+        def __init__(self, index, name, on):
+            self.channel_index = index
+            self.name = name
+            self.is_on = on
+
+        def mark_push_update(self, state):
+            self.is_on = bool(state)
+
+    outlets = [Outlet(1, 'Garten: Beleuchtung', False),
+               Outlet(2, 'Garten: Huette', False)]
+
+    class Strip:
+        uuid = 'S2'
+        name = 'Garten'
+        is_multi_channel = True
+        is_offline = False
+
+        def get_channels(self):
+            return outlets
+
+    api._wrapped_devices = [Strip()]
+    api._on_device_state_changed_callback = (
+        lambda *args: heard.append(args))
+    target = types.SimpleNamespace(uuid='S2', name='Garten')
+
+    def push(first, second):
+        api._process_toggle_notification('S2', {'togglex': [
+            {'channel': 0, 'onoff': 1},
+            {'channel': 1, 'onoff': first},
+            {'channel': 2, 'onoff': second}]}, [target])
+
+    push(1, 0)
+    check('eine Meldung, nicht zwei', len(heard) == 1, str(heard))
+    check('fuer die geschaltete Steckdose',
+          heard and heard[0][0] == 'Garten: Beleuchtung' and heard[0][1] is True,
+          str(heard))
+    heard.clear()
+    # Ein verpasster Push (MQTT verband neu): der Abruf zeigt die Huette an,
+    # der naechste Push meldet sie wieder aus. Das ist eine Aenderung - der
+    # alte Vergleich mit dem letzten Push hielt "aus == aus" fuer keine.
+    outlets[1].is_on = True
+    push(1, 0)
+    check('nach einem verpassten Push: die Aenderung wird gemeldet',
+          len(heard) == 1 and heard[0][0] == 'Garten: Huette'
+          and heard[0][1] is False, str(heard))
+
+
+def test_offline_after_sign_in(md):
+    from meross_iot.controller.device import BaseDevice
+    from meross_iot.model.enums import OnlineStatus
+    print('== Ein Geraet, das nach der Anmeldung offline geht, heisst offline ==')
+    # is_offline war ein festes False: nur der Platzhalter eines bei der
+    # Anmeldung fehlenden Geraets setzte es. Ein Stecker, der spaeter die
+    # Verbindung verlor, stand als "Aus" im Menue und bot "einschalten" an.
+    manager = Manager()
+    plug = BaseDevice(device_uuid='P1', manager=manager, domain='x', port=1,
+                      dev_name='Lampe', device_type='mss110', channels=[])
+    wrapper = md.MerossDevice(plug)
+    plug._online = OnlineStatus.ONLINE
+    check('online gemeldet: nicht offline', wrapper.is_offline is False)
+    plug._online = OnlineStatus.OFFLINE
+    check('offline gemeldet: offline', wrapper.is_offline is True)
+    plug._online = OnlineStatus.UNKNOWN
+    check('unbekannt (MQTT verbindet neu): nicht offline',
+          wrapper.is_offline is False)
+    plug._online = OnlineStatus.ONLINE
+    check('wieder online: von selbst zurueck', wrapper.is_offline is False)
+    wrapper.is_offline = True
+    check('markiert bleibt markiert, was auch gemeldet wird',
+          wrapper.is_offline is True and wrapper._marked_offline is True)
+    wrapper.is_offline = False
+    check('und die Markierung laesst sich aufheben', wrapper.is_offline is False)
+
+    # Die Aktualisierung des offenen Menues schreibt die Statuszeile neu. Sie
+    # kannte nur An und Aus und machte aus "Status: offline" ein "Status: Aus".
+    here = os.path.dirname(os.path.abspath(md.__file__))
+    with open(os.path.join(here, 'device_dialog.py'), encoding='utf-8') as f:
+        src = f.read()
+    start = src.index('def _get_updated_info_text')
+    body = src[start:src.index('\n    def ', start + 10)]
+    check('die Live-Aktualisierung schreibt "Status: offline"',
+          '_("Status: offline")' in body and "is_offline" in body)
+    start = src.index('def _update_channel_tree_item_data')
+    body = src[start:src.index('\n    def ', start + 10)]
+    check('auch fuer eine einzelne Steckdose',
+          "is_offline" in body and '_("Offline")' in body)
+
+    # Nach dem Schalten einer Steckdose einer Leiste blieb die Statuszeile
+    # des Geraets darueber bis zum naechsten Abruf beim alten Stand.
+    start = src.index('def _after_toggle_ok')
+    body = src[start:src.index('\n    def ', start + 10)]
+    outlet = body[body.index('if channel:'):body.index("'is_light'")]
+    check('nach dem Schalten einer Steckdose: die Zeile des Geraets folgt',
+          '_update_device_tree_item_data(device_item, device)' in outlet)
+    check('und die Steckdose wird an Ort und Stelle aktualisiert',
+          '_update_channel_tree_item_data(parent, channel)' in outlet
+          and 'return' in outlet)
+
+    # Expand() nach DeleteChildren loest das Aufklapp-Ereignis aus, und das
+    # baute die Zeilen ein zweites Mal: die danach ausgewaehlte Zeile gab es
+    # nicht mehr, der Fokus stand auf der Statuszeile.
+    start = src.index('def _rebuild_meross_children')
+    body = src[start:src.index('\n    def ', start + 10)]
+    check('der Neuaufbau sperrt das Aufklapp-Ereignis',
+          body.index('_rebuilding_children = True')
+          < body.index('self.tree.Expand(node)')
+          < body.index('_rebuilding_children = False'))
+    start = src.index('def _on_item_expanding')
+    body = src[start:src.index('\n    def ', start + 10)]
+    check('und das Ereignis achtet darauf',
+          "'_rebuilding_children'" in body
+          and body.index('_rebuilding_children') < body.index('GetItemData'))
+
+
+def test_revival(md, api_mod):
+    from meross_iot.controller.device import BaseDevice
+    from meross_iot.model.enums import Namespace, OnlineStatus
+    print('== Ein Geraet, das beim Start offline war, kommt zurueck ==')
+    # NVDA-Log vom 12.11.2026: zwoelf Geraete meldeten sich im Lauf des
+    # Tages an, und das Menue zeigte sie bis zum naechsten Start als offline.
+    # Ihr Platzhalter (MerossOfflineDevice) wird von jedem Abruf
+    # uebersprungen; erst ein echter Wrapper an seiner Stelle wird wieder
+    # abgefragt.
+    manager = Manager()
+    info = types.SimpleNamespace(
+        uuid='K1', dev_name='Kaffee', device_type='mss210',
+        online_status=OnlineStatus.OFFLINE, channels=[])
+    stand_in = md.MerossOfflineDevice(info)
+    check('der Platzhalter ist als offline markiert',
+          stand_in.is_offline is True and stand_in._marked_offline is True)
+    api = make_api(api_mod)
+    api.manager = manager
+
+    def revived():
+        api.update_device_status([stand_in])
+        return api.last_update_report.get('revived') or []
+
+    check('nicht in der Registry: nichts kommt zurueck', not revived())
+    real = build('mss210:revive', {
+        Namespace.SYSTEM_ALL.value: {},
+        Namespace.CONTROL_TOGGLEX.value: {},
+    }, BaseDevice, 'K1', manager, name='Kaffee', type='mss210')
+    manager.devs.append(real)
+    real._online = OnlineStatus.OFFLINE
+    check('in der Registry, aber offline: nichts kommt zurueck', not revived())
+    real._online = OnlineStatus.UNKNOWN
+    check('unbekannt (MQTT verbindet neu): nichts kommt zurueck',
+          not revived())
+    real._online = OnlineStatus.ONLINE
+
+    # meross_iot nimmt ein Geraet auf, ohne seinen Zustand zu lesen. Ein
+    # Wrapper darauf zeigte "Aus" bis zum naechsten Abruf, und meross_iot
+    # schrieb fuer jedes zurueckgekehrte Geraet einen ERROR ins Log.
+    sent = []
+
+    async def silent(method, namespace, payload, timeout=None, **kwargs):
+        sent.append(namespace)
+        raise asyncio.TimeoutError()
+
+    real._execute_command = silent
+    check('online, antwortet aber nicht: der Platzhalter bleibt',
+          not revived() and sent, str(sent))
+    check('meross_iot hat dabei noch keinen Zustand',
+          real.last_full_update_timestamp is None)
+    sent.clear()
+    api._msg_budget.clear()
+
+    async def answer(method, namespace, payload, timeout=None, **kwargs):
+        sent.append(namespace)
+        return {'all': {'digest': {'togglex': [{'channel': 0, 'onoff': 1}]}}}
+
+    real._execute_command = answer
+    back = revived()
+    check('online in der Registry: ein echter Wrapper kommt zurueck',
+          len(back) == 1 and back[0]._device is real
+          and not isinstance(back[0], md.MerossOfflineDevice)
+          and back[0].is_offline is False, str(back))
+    check('mit der Kennung des Platzhalters (Favoriten, Verlauf)',
+          back and back[0].unique_id == stand_in.unique_id)
+    check('vorher einmal gefragt: der Zustand ist der des Geraets',
+          real.last_full_update_timestamp is not None
+          and back and back[0].is_on is True,
+          f'{sent}, is_on={back[0].is_on if back else None!r}')
+    tokens = api._msg_budget.get('K1', {}).get('tokens')
+    check('und die Frage zaehlt im Budget',
+          tokens is not None and abs(
+              tokens - (api_mod.MEROSS_BUDGET_BURST
+                        - api_mod._update_cost(real))) < 0.1, f'{tokens}')
+    api.loop.call_soon_threadsafe(api.loop.stop)
+
+    print('== Der zurueckgekehrte Wrapper ersetzt den Platzhalter ==')
+    # _swap_revived_meross steht im Scheduler, der wx und ui einbindet:
+    # beide als leere Module, und _ wie unter NVDA als eingebaute Funktion.
+    import builtins
+    for name in ('wx', 'ui', 'tones', 'config', 'gui'):
+        sys.modules.setdefault(name, types.ModuleType(name))
+    if not hasattr(builtins, '_'):
+        builtins._ = lambda text: text
+    scheduler = importlib.import_module('shc.scheduler')
+    handed = []
+    other = types.SimpleNamespace(unique_id='N1', is_netatmo=True,
+                                  is_offline=True)
+    online = md.MerossDevice(build('mss210:online', {
+        Namespace.SYSTEM_ALL.value: {},
+    }, BaseDevice, 'P7', manager, name='Lampe', type='mss210'))
+    plugin = types.SimpleNamespace(
+        devices=[online, stand_in, other],
+        _devices_lock=threading.Lock(),
+        api=types.SimpleNamespace(set_wrapped_devices=handed.append))
+    swap = scheduler._SchedulerMixin._swap_revived_meross
+    check('ohne Rueckkehrer: nichts geaendert',
+          swap(plugin, [], [stand_in]) is None
+          and plugin.devices[1] is stand_in)
+    caller = [stand_in, online]
+    result = swap(plugin, back, caller)
+    check('in der Geraeteliste steht der echte Wrapper',
+          plugin.devices[1] is back[0], str(plugin.devices))
+    check('die anderen bleiben, wo sie waren',
+          plugin.devices[0] is online and plugin.devices[2] is other)
+    check('auch in der Liste des Aufrufers (Aktualisieren im Menue)',
+          result == [back[0], online], str(result))
+    check('und das Push-Routing bekommt die neue Meross-Liste',
+          handed and handed[-1] == [online, back[0]], str(handed))
+    check('ohne Liste des Aufrufers: True',
+          swap(plugin, back) is True)
+
+
 def main():
     md, api_mod = load()
     test_water(md)
+    test_offline_after_sign_in(md)
     test_hub_group(md, api_mod)
     test_cost(api_mod)
     test_switching_charged(api_mod)
     test_outlet_push(api_mod)
+    test_strip_first_push(api_mod)
+    test_revival(md, api_mod)
     print()
     if FAILED:
         print('FEHLGESCHLAGEN:')
