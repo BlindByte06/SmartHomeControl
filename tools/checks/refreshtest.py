@@ -255,11 +255,124 @@ def test_scheduler_skip():
             check(f'   naechster Poll in {due_in:.0f}s statt sofort', due_in > 0)
 
 
+def load_scheduler():
+    """scheduler.py als Modul, mit den NVDA-Modulen als leeren Attrappen."""
+    import builtins
+    import importlib
+    import sys
+    import types
+    for name in ('wx', 'ui', 'tones', 'config', 'gui'):
+        sys.modules.setdefault(name, types.ModuleType(name))
+    log_mod = types.ModuleType('logHandler')
+    log_mod.log = Log()
+    sys.modules.setdefault('logHandler', log_mod)
+    addon_mod = types.ModuleType('addonHandler')
+    addon_mod.initTranslation = lambda: None
+    sys.modules.setdefault('addonHandler', addon_mod)
+    if not hasattr(builtins, '_'):
+        builtins._ = lambda text: text
+    pkg = types.ModuleType('shc')
+    pkg.__path__ = [BASE]
+    sys.modules.setdefault('shc', pkg)
+    return importlib.import_module('shc.scheduler')
+
+
+def test_scheduler_stop_mid_round():
+    print('== Ein Stopp mitten in der Runde beendet sie nach der laufenden '
+          'Plattform ==')
+    # NVDA-Log vom 03.12.2026: NVDA+Strg+F3 kam, waehrend Meross abgefragt
+    # wurde. Danach fragte der Scheduler noch Netatmo, VeSync, Cozytouch und
+    # Petlibro ab und schrieb Messwerte, und terminate() wartete knapp zwei
+    # Sekunden auf ihn.
+    sched = load_scheduler()
+    polled = []
+    after_round = []
+    entered = threading.Event()
+    release = threading.Event()
+
+    class Health:
+        def reset(self):
+            pass
+
+    class Plugin(sched._SchedulerMixin):
+        use_meross = use_netatmo = use_vesync = True
+        use_cozytouch = use_petlibro = True
+        is_logged_in = True
+
+        def __init__(self):
+            self._stop_event = threading.Event()
+            self._background_refresh_running = False
+            self._background_refresh_thread = None
+            self._force_poll = False
+            self._active_dialog = None
+            self._platform_last_refresh = {}
+            self._refresh_lock = threading.Lock()
+            self._network_offline = False
+            self._consecutive_refresh_failures = 0
+            self.platform_health = Health()
+            self.devices = []
+            self._devices_lock = threading.Lock()
+
+        def _scheduler_wait(self, timeout):
+            # Die fuenf Sekunden vor der ersten Runde auf einen Bruchteil.
+            return sched._SchedulerMixin._scheduler_wait(
+                self, min(timeout, 0.05))
+
+        def _refresh_meross(self):
+            polled.append('meross')
+            entered.set()
+            release.wait(5)
+            return True
+
+        def _refresh_netatmo(self):
+            polled.append('netatmo')
+            return True
+
+        def _refresh_vesync(self, fg):
+            polled.append('vesync')
+            return True
+
+        def _refresh_cozytouch(self):
+            polled.append('cozytouch')
+            return True
+
+        def _refresh_petlibro(self):
+            polled.append('petlibro')
+            return True
+
+        def _mark_platform_refreshed(self, name):
+            self._platform_last_refresh[name] = time.time()
+
+        def _announce_platform_state(self, name, ok, attempted):
+            pass
+
+        def _log_sensor_measurements(self):
+            after_round.append('readings')
+
+        def _detect_water_alarms(self, devices):
+            after_round.append('water')
+
+    plugin = Plugin()
+    plugin._start_background_refresh()
+    check('die erste Runde beginnt mit Meross', entered.wait(3),
+          str(polled))
+    plugin._stop_background_refresh()
+    release.set()
+    thread = plugin._background_refresh_thread
+    thread.join(2)
+    check('der Scheduler endet nach Meross', not thread.is_alive())
+    check('die anderen Plattformen werden nicht mehr abgefragt',
+          polled == ['meross'], str(polled))
+    check('und keine Messwerte mehr geschrieben', not after_round,
+          str(after_round))
+
+
 def main():
     test_budget()
     test_bulk()
     test_coalescing()
     test_scheduler_skip()
+    test_scheduler_stop_mid_round()
     print()
     if FAILED:
         print(f'FEHLGESCHLAGEN: {len(FAILED)} -> {FAILED}')

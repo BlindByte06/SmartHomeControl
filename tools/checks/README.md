@@ -193,7 +193,12 @@ comes back as soon as its hub lists it again.
 
 **refreshtest.py** — the polling scheduler: that two refreshes of the same
 platform coalesce instead of queueing, and that the cache lifetime stays
-longer than the poll interval plus the poll itself.
+longer than the poll interval plus the poll itself. Since 2026-12-04 also
+that a stop in the middle of a round ends it after the platform being
+polled: the real scheduler thread runs with five platforms, the stop comes
+while the first is busy, and none of the others may be polled nor readings
+written. The round used to run to its end, and terminate() waited about two
+seconds for it.
 
 **fryertest.py** — the Cosori air fryer, replaying status records from the
 log of a complete programme: that the remaining time is read as seconds, that
@@ -312,6 +317,11 @@ and in the list the menu refreshes from, and only once the device has
 answered one update - meross_iot enrols a device without reading its state,
 and a wrapper built before that showed "Off" and made meross_iot log an
 ERROR for each device that came back.
+Also since 2026-12-03: a logout closes the MQTT connection. A small MQTT
+server on 127.0.0.1 has to receive the DISCONNECT, and the paho thread has to
+be gone. The cleanup used to await `manager.async_close()`, which meross_iot
+does not have, and every logout - NVDA+Ctrl+F3 included - left its
+connection open until NVDA ended.
 
 ## Why these and not a test framework
 

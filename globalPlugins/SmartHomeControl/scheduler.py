@@ -239,6 +239,14 @@ class _SchedulerMixin:
                     polled_any = False
 
                     for name, is_active, refresh_fn in platforms:
+                        # Stopped while an earlier platform was polled - the
+                        # add-on is reloaded or NVDA quits. terminate() waits
+                        # for this thread, and the rest of the round held it
+                        # up by about two seconds (NVDA log of 2026-12-03:
+                        # Netatmo, VeSync, Cozytouch and Petlibro were polled
+                        # after the stop).
+                        if not self._background_refresh_running:
+                            break
                         if not is_active():
                             continue
                         if now < next_due[name]:
@@ -293,6 +301,13 @@ class _SchedulerMixin:
                             polled_any = True
                             last_ok[name] = result
                             self._announce_platform_state(name, result, True)
+
+                    # Nothing of the round after a stop: terminate() has
+                    # written the history already, and readings recorded
+                    # now would wait in the debounce of an add-on that is
+                    # gone.
+                    if not self._background_refresh_running:
+                        break
 
                     # Readings go to the history as soon as anything was
                     # polled; the change filter in log_sensor() decides

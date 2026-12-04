@@ -33,6 +33,8 @@ The GitHub release notes are built from the section of the released version.
 - After an outlet of a power strip is switched, the status line of the device shows the new state at once.
 - When one outlet of a Meross power strip is switched elsewhere, the outlets that did not change are no longer announced or recorded in the history.
 - After a Meross device is switched, the focus stays on the switch row and only the result is read.
+- Reloading the add-on or signing in to Meross again no longer leaves the old Meross connection open.
+- Reloading the add-on or quitting NVDA no longer waits until every platform has been polled.
 - An account without devices counts as signed in.
 
 ## 26.10.2 (October 2026)

@@ -597,6 +597,168 @@ def test_revival(md, api_mod):
           swap(plugin, back) is True)
 
 
+class Broker:
+    """Ein MQTT-Server auf 127.0.0.1, der gerade genug versteht.
+
+    CONNECT, SUBSCRIBE und PINGREQ werden beantwortet; was der Client
+    schickt, steht in ``packets``, und ``closed`` sagt, ob er die Verbindung
+    beendet hat.
+    """
+
+    def __init__(self):
+        import socket
+        self.server = socket.socket()
+        self.server.bind(('127.0.0.1', 0))
+        self.server.listen(1)
+        self.port = self.server.getsockname()[1]
+        self.packets = []
+        self.closed = threading.Event()
+        threading.Thread(target=self._serve, daemon=True).start()
+
+    def _read(self, conn, n):
+        data = b''
+        while len(data) < n:
+            chunk = conn.recv(n - len(data))
+            if not chunk:
+                raise EOFError
+            data += chunk
+        return data
+
+    def _serve(self):
+        conn, _addr = self.server.accept()
+        try:
+            while True:
+                kind = self._read(conn, 1)[0] & 0xF0
+                length, shift = 0, 0
+                while True:
+                    byte = self._read(conn, 1)[0]
+                    length |= (byte & 0x7F) << shift
+                    shift += 7
+                    if not byte & 0x80:
+                        break
+                body = self._read(conn, length)
+                self.packets.append(kind)
+                if kind == 0x10:    # CONNECT
+                    conn.sendall(b'\x20\x02\x00\x00')
+                elif kind == 0x80:  # SUBSCRIBE: zwei Themen, QoS 1
+                    conn.sendall(b'\x90\x04' + body[:2] + b'\x01\x01')
+                elif kind == 0xC0:  # PINGREQ
+                    conn.sendall(b'\xd0\x00')
+                elif kind == 0xE0:  # DISCONNECT
+                    break
+        except (EOFError, OSError):
+            pass
+        finally:
+            conn.close()
+            self.server.close()
+            self.closed.set()
+
+
+class Recorder:
+    """Faengt die Log-Zeilen des Add-ons auf."""
+
+    def __init__(self):
+        self.lines = []
+
+    def __getattr__(self, level):
+        return lambda msg, *a, **k: self.lines.append((level, str(msg)))
+
+
+def test_logout_closes_mqtt(api_mod):
+    import logging
+    import paho.mqtt.client as mqtt
+    from meross_iot.manager import MerossManager
+    print('== Abmelden schliesst die MQTT-Verbindung ==')
+    # NVDA-Log vom 03.12.2026, nach NVDA+Strg+F3: "Manager close error:
+    # 'MerossManager' object has no attribute 'async_close'". NVDA hielt
+    # danach zwei Verbindungen zu mqtt-eu-4.meross.com, die vom Start und die
+    # vom Neuladen. Jede Abmeldung liess ihre offen, bis NVDA endete.
+    broker = Broker()
+    api = make_api(api_mod)
+    api.http_client = None
+    api.loop_thread = None
+
+    async def make_manager():
+        creds = types.SimpleNamespace(user_id='u1', key='k1')
+        return MerossManager(
+            http_client=types.SimpleNamespace(cloud_credentials=creds),
+            auto_discovery_on_connection=False)
+
+    manager = api._run_async(make_manager(), timeout=5)
+    api.manager = manager
+    # Der echte Weg von meross_iot zum Client, nur ohne TLS - der Server
+    # hier hat kein Zertifikat.
+    tls = mqtt.Client.tls_set_context
+    mqtt.Client.tls_set_context = lambda self, context=None: None
+    try:
+        client = api._run_async(manager._async_get_create_mqtt_client(
+            '127.0.0.1', broker.port), timeout=5)
+    finally:
+        mqtt.Client.tls_set_context = tls
+    manager.register_push_notification_handler_coroutine(
+        api._async_push_notification_handler)
+    api._push_handler_registered = True
+    thread = getattr(client, '_thread', None)
+    check('meross_iot fuehrt seine Clients in _mqtt_clients',
+          list(getattr(manager, '_mqtt_clients', {}).values()) == [client])
+    check('paho fuehrt seinen Netz-Thread in _thread',
+          thread is not None and thread.is_alive(), repr(thread))
+    check('verbunden und abonniert', 0x80 in broker.packets,
+          str(broker.packets))
+
+    thread_errors = []
+    hook = threading.excepthook
+    threading.excepthook = thread_errors.append
+    errors = []
+
+    class Errors(logging.Handler):
+        def emit(self, record):
+            if record.levelno >= logging.ERROR:
+                errors.append(record.getMessage())
+
+    handler = Errors()
+    logging.getLogger('meross_iot').addHandler(handler)
+    recorder = Recorder()
+    log, api_mod.log = api_mod.log, recorder
+    try:
+        api._cleanup()
+        broker.closed.wait(3)
+    finally:
+        api_mod.log = log
+        threading.excepthook = hook
+        logging.getLogger('meross_iot').removeHandler(handler)
+    check('der Server bekommt ein DISCONNECT', 0xE0 in broker.packets,
+          str(broker.packets))
+    check('und die Verbindung ist zu', broker.closed.is_set())
+    check('der paho-Thread ist beendet',
+          thread is not None and not thread.is_alive())
+    check('ohne Fehler im paho-Thread', not thread_errors,
+          str(thread_errors))
+    check('ohne "Manager close error"',
+          not any('close error' in line for _lvl, line in recorder.lines),
+          str(recorder.lines))
+    check('der Push-Handler ist abgemeldet',
+          api._async_push_notification_handler not in manager._push_coros)
+    check('ohne ERROR von meross_iot', not errors, str(errors))
+
+    print('== Abmelden nach einer Anmeldung, die vor dem Push-Handler '
+          'scheiterte ==')
+    # meross_iot schreibt einen ERROR, wenn ein Handler abgemeldet wird, der
+    # nie angemeldet war - und ein ERROR spielt unter NVDA den Fehlerton.
+    api = make_api(api_mod)
+    api.http_client = None
+    api.loop_thread = None
+    api.manager = api._run_async(make_manager(), timeout=5)
+    api._push_handler_registered = False
+    errors.clear()
+    logging.getLogger('meross_iot').addHandler(handler)
+    try:
+        api._cleanup()
+    finally:
+        logging.getLogger('meross_iot').removeHandler(handler)
+    check('kein ERROR von meross_iot', not errors, str(errors))
+
+
 def main():
     md, api_mod = load()
     test_water(md)
@@ -607,6 +769,7 @@ def main():
     test_outlet_push(api_mod)
     test_strip_first_push(api_mod)
     test_revival(md, api_mod)
+    test_logout_closes_mqtt(api_mod)
     print()
     if FAILED:
         print('FEHLGESCHLAGEN:')

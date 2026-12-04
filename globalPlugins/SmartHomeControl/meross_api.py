@@ -163,7 +163,8 @@ class MerossAPI:
         self.loop = None
         self.loop_thread = None
         self._running = False
-        
+        self._push_handler_registered = False
+
         # Push notification callback for external status changes (Alexa, app,
         # etc.)
         self._on_device_state_changed_callback = None
@@ -724,6 +725,9 @@ class MerossAPI:
         self.manager.register_push_notification_handler_coroutine(
             self._async_push_notification_handler
         )
+        # meross_iot logs an ERROR when a handler is unregistered that never
+        # was - see _close_manager.
+        self._push_handler_registered = True
         log.info("Meross API: login successful, push notifications enabled")
     
     async def _async_push_notification_handler(self, push_notification, target_devices=None, manager=None):
@@ -2065,20 +2069,59 @@ class MerossAPI:
         log.info(f"Setting lamp {uuid} to white tone '{white_type}' (temperature={temperature})")
         self.set_light_color(uuid=uuid, channel=channel, temperature=temperature)
     
+    def _close_manager(self):
+        """Disconnects the MQTT clients of the manager and waits for them.
+
+        Before 26.12.1 the cleanup awaited ``manager.async_close()``, which
+        meross_iot 0.4 does not have: the AttributeError went to the debug
+        log, and every logout - a reload of the add-on, a new login from the
+        settings or the device menu - left the MQTT connection of the old
+        session open until NVDA ended.
+
+        ``close()`` runs on the loop, because it cancels the manager's
+        futures. The disconnect callback of meross_iot schedules a coroutine
+        on the loop, so the paho threads are waited for here, while the loop
+        still runs: once it is closed, that callback raises in the paho
+        thread before the socket is closed. The wait is short, so a network
+        that is gone does not hold up terminate().
+        """
+        if not (self.loop and self.loop.is_running()):
+            return
+        manager = self.manager
+
+        async def _close():
+            if self._push_handler_registered:
+                # The disconnect reaches the push handlers as a status change
+                # of every device; the session being closed has nothing to
+                # report any more.
+                self._push_handler_registered = False
+                manager.unregister_push_notification_handler_coroutine(
+                    self._async_push_notification_handler)
+            manager.close()
+
+        self._run_async(_close(), timeout=5)
+        # meross_iot keeps one client per MQTT server in _mqtt_clients, paho
+        # its network thread in _thread - merosslibtest checks both against
+        # the bundled versions.
+        for client in list(getattr(manager, '_mqtt_clients', {}).values()):
+            thread = getattr(client, '_thread', None)
+            if thread is None or thread is threading.current_thread():
+                continue
+            thread.join(timeout=1.0)
+            if thread.is_alive():
+                log.debug(f"MQTT thread {thread.name} still running after "
+                          f"the disconnect")
+
     def _cleanup(self):
         """Cleans up resources"""
         log.debug("Meross API: starting cleanup...")
         
-        # Close the manager
+        # Close the manager: unregister the push handler, disconnect MQTT
         if self.manager:
             try:
-                async def _close_manager():
-                    await self.manager.async_close()
-                
-                if self.loop and self.loop.is_running():
-                    self._run_async(_close_manager(), timeout=5)
+                self._close_manager()
             except Exception as e:
-                log.debug(f"Manager close error: {e}")
+                log.debug(f"Manager close error: {type(e).__name__}: {e}")
         
         # HTTP client logout
         if self.http_client:

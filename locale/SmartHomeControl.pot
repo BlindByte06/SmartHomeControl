@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: SmartHomeControl\n"
 "Report-Msgid-Bugs-To: blindbyte06@gmail.com\n"
-"POT-Creation-Date: 2026-12-03 15:43+0000\n"
+"POT-Creation-Date: 2026-12-04 15:58+0000\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -368,6 +368,8 @@ msgid ""
 "- Dialogs of the add-on close when the add-on is reloaded.\n"
 "- Offline Meross devices are no longer shown as \"Off\".\n"
 "- When one outlet of a Meross power strip is switched elsewhere, the other outlets are no longer announced.\n"
+"- Reloading the add-on or signing in to Meross again no longer leaves the old Meross connection open.\n"
+"- Reloading the add-on or quitting NVDA no longer waits until every platform has been polled.\n"
 "- An account without devices counts as signed in."
 msgstr ""
 
@@ -1122,7 +1124,7 @@ msgid "Brightness for {name}"
 msgstr ""
 
 #. Translators: Error message for an invalid brightness value.
-#: meross_api.py:2008
+#: meross_api.py:2012
 msgid "Brightness must be between 0 and 100"
 msgstr ""
 
@@ -1545,7 +1547,7 @@ msgid "Color temperature for {name}"
 msgstr ""
 
 #. Translators: Error message for an invalid color temperature value.
-#: meross_api.py:2023
+#: meross_api.py:2027
 msgid "Color temperature must be between 0 and 100"
 msgstr ""
 
@@ -1652,7 +1654,7 @@ msgstr ""
 
 #. Translators: Error message when the Meross login fails for network reasons.
 #. {error} = technical detail.
-#: meross_api.py:676
+#: meross_api.py:677
 msgid "Connection error: {error}"
 msgstr ""
 
@@ -2124,7 +2126,7 @@ msgid "Device not found"
 msgstr ""
 
 #. Translators: Error message on timeout of the Meross device query.
-#: meross_api.py:1150
+#: meross_api.py:1154
 msgid ""
 "Device query is taking too long - possibly too many devices are offline"
 msgstr ""
@@ -2135,27 +2137,27 @@ msgid "Device status. Updates automatically."
 msgstr ""
 
 #. Translators: Error message: device does not respond to the switch command.
-#: meross_api.py:1862
+#: meross_api.py:1866
 msgid "Device unreachable - not responding to switch command"
 msgstr ""
 
 #. Translators: Error message: Meross device unreachable.
-#: meross_api.py:1791
+#: meross_api.py:1795
 msgid "Device unreachable - possibly offline or connection lost"
 msgstr ""
 
 #. Translators: Error message: device type is not switchable.
-#: meross_api.py:1839
+#: meross_api.py:1843
 msgid "Device {name} ({type}) cannot be switched (e.g. hub or sensor)"
 msgstr ""
 
 #. Translators: Error message: device does not support diffuser functions.
-#: meross_api.py:1899
+#: meross_api.py:1903
 msgid "Device {name} is not a diffuser"
 msgstr ""
 
 #. Translators: Error message: device is not a (color-capable) lamp.
-#: meross_api.py:1954
+#: meross_api.py:1958
 msgid "Device {name} is not a lamp or does not support color control"
 msgstr ""
 
@@ -2186,19 +2188,19 @@ msgid "Diffuser action. Press Enter or Space to execute."
 msgstr ""
 
 #. Translators: Error message: diffuser unreachable.
-#: meross_api.py:1891
+#: meross_api.py:1895
 msgid "Diffuser not reachable - possibly offline"
 msgstr ""
 
 #. Translators: Error message when a diffuser does not respond to the mode
 #. command.
-#: meross_api.py:1910
+#: meross_api.py:1914
 msgid "Diffuser unreachable - does not respond to the command"
 msgstr ""
 
 #. Translators: Error message when a diffuser does not respond to the on/off
 #. command.
-#: meross_api.py:1831
+#: meross_api.py:1835
 msgid "Diffuser unreachable - does not respond to the switch command"
 msgstr ""
 
@@ -2307,7 +2309,7 @@ msgid "Efficient"
 msgstr ""
 
 #. Translators: Validation error when email or password is missing.
-#: cozytouch_api.py:176 meross_api.py:641 petlibro_api.py:219
+#: cozytouch_api.py:176 meross_api.py:642 petlibro_api.py:219
 #: vesync_api.py:410
 msgid "Email and password required"
 msgstr ""
@@ -2426,13 +2428,13 @@ msgid "Event"
 msgstr ""
 
 #. Translators: Error message when the Meross event loop does not start.
-#: meross_api.py:665
+#: meross_api.py:666
 msgid "Event loop could not be started"
 msgstr ""
 
 #. Translators: Error message when the background loop the Meross library
 #. needs is gone.
-#: meross_api.py:615
+#: meross_api.py:616
 msgid "Event loop not available"
 msgstr ""
 
@@ -3150,7 +3152,7 @@ msgid "Invalid value: {value}. Allowed: 0 to 100."
 msgstr ""
 
 #. Translators: Error message for an invalid white tone name.
-#: meross_api.py:2060
+#: meross_api.py:2064
 msgid "Invalid white tone '{value}'. Valid values: {valid}"
 msgstr ""
 
@@ -3160,12 +3162,12 @@ msgid "Keep warm"
 msgstr ""
 
 #. Translators: Error message when a lamp does not respond to the command.
-#: meross_api.py:1972
+#: meross_api.py:1976
 msgid "Lamp unreachable - does not respond to the command"
 msgstr ""
 
 #. Translators: Error message: lamp unreachable.
-#: meross_api.py:1947
+#: meross_api.py:1951
 msgid "Lamp unreachable - possibly offline"
 msgstr ""
 
@@ -4077,8 +4079,8 @@ msgstr ""
 
 #. Translators: Diagnostics: not logged in at all.
 #: __init__.py:2028 __init__.py:2136 __init__.py:2406 __init__.py:2481
-#: __init__.py:2573 __init__.py:3108 meross_api.py:802 meross_api.py:1259
-#: meross_api.py:1779 meross_api.py:1882 meross_api.py:1938 vesync_api.py:544
+#: __init__.py:2573 __init__.py:3108 meross_api.py:806 meross_api.py:1263
+#: meross_api.py:1783 meross_api.py:1886 meross_api.py:1942 vesync_api.py:544
 #: vesync_api.py:680 vesync_api.py:816
 msgid "Not logged in"
 msgstr ""
@@ -4780,7 +4782,7 @@ msgid "Quiet"
 msgstr ""
 
 #. Translators: Error message for invalid RGB values.
-#: meross_api.py:1994
+#: meross_api.py:1998
 msgid "RGB values must be between 0 and 255"
 msgstr ""
 
@@ -6090,7 +6092,7 @@ msgstr ""
 #. Translators: Name shown for a favourite whose device is unknown.
 #: dialog_favorites.py:258 dialog_history.py:387 dialog_netatmo.py:320
 #: history.py:1301 history.py:1247 history.py:1248 history.py:1058
-#: meross_api.py:1837 meross_devices.py:1076
+#: meross_api.py:1841 meross_devices.py:1076
 msgid "Unknown"
 msgstr ""
 
@@ -6100,7 +6102,7 @@ msgid "Unknown ({mode})"
 msgstr ""
 
 #. Translators: Placeholder when the device name cannot be determined.
-#: meross_api.py:426 meross_api.py:432 netatmo_api.py:96
+#: meross_api.py:427 meross_api.py:433 netatmo_api.py:96
 msgid "Unknown device"
 msgstr ""
 
@@ -7376,7 +7378,7 @@ msgstr ""
 
 #. Translators: Error when a device is recognised but cannot be operated yet.
 #. {name} = device name, {type} = model designation.
-#: __init__.py:2445 __init__.py:3093 meross_api.py:1802 vesync_devices.py:2091
+#: __init__.py:2445 __init__.py:3093 meross_api.py:1806 vesync_devices.py:2091
 msgid "{name} is shown but cannot be operated yet ({type})"
 msgstr ""
 
