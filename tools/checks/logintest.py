@@ -102,6 +102,7 @@ def make_plugin_class(spoken, asked, log):
         'ui': type('ui', (), {'message': staticmethod(spoken.append)}),
         'wx': type('wx', (), {'CallAfter': staticmethod(
             lambda fn, *a, **k: fn(*a, **k))}),
+        'run_outside_pump': lambda fn: fn(),
         'is_credentials_error': lambda e: isinstance(e, CredentialsRejected),
         'is_transient': lambda e: isinstance(e, (ConnectionError, TimeoutError)),
         'login_error_message': lambda p, e: f'{p} failed: {e}',
@@ -876,6 +877,29 @@ def main():
           == ['Bad', 'Kaffee', 'Keller', 'Lampe', 'Radio'], str(lines))
     check('mit Zustand und Leistung',
           'Kaffee: on, 12.5 watts' in lines, str(lines))
+
+    class Hub(Plug):
+        """A hub relays its sensors as subdevices; its one channel is not a
+        sensor. Counting channels said "hub with 1 sensors" for three."""
+
+        def __init__(self, uid, sensors):
+            super().__init__(uid, False)
+            self.is_hub = True
+            self._sensors = sensors
+
+        def get_subdevices(self):
+            return self._sensors
+
+        def get_channels(self):
+            return [0]
+
+    hub_parts = Status._meross_status_parts
+    check('ein Hub zaehlt seine Sensoren, nicht seine Kanaele',
+          hub_parts(Hub('Hub', ['a', 'b', 'c'])) == ['hub with 3 sensors'],
+          str(hub_parts(Hub('Hub', ['a', 'b', 'c']))))
+    check('ein Hub mit einem Sensor steht in der Einzahl da',
+          hub_parts(Hub('Hub', ['a'])) == ['hub with 1 sensor'],
+          str(hub_parts(Hub('Hub', ['a']))))
     init_src = source('__init__')
     check('der Befehl erkennt den zweiten Druck',
           'scriptHandler.getLastScriptRepeatCount() >= 1' in init_src)
@@ -897,7 +921,7 @@ def main():
     energy = init.partition('    def script_announceEnergy')[2].partition(
         '\n    def ')[0]
     check('die Energieansage verstummt nicht bei einem Fehler',
-          'text = collect()' in energy
+          'parts, found = collect()' in energy
           and 'except Exception' in energy.partition('def task():')[2])
 
     test_vesync_relogin()

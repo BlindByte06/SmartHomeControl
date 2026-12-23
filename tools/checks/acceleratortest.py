@@ -24,6 +24,14 @@ are listed in NEVER_TOGETHER: the two texts that take turns on one button
 ("Switch on", "Switch off"), and the buttons of two message boxes one
 function shows one after the other.
 
+Also checked here, as the other half of reaching a dialog from the
+keyboard: that every question can be left with Escape. A native Windows box
+with Yes and No but no Cancel button ignores Escape - measured on the filter
+reset - and SetEscapeId does not reach it. Questions go through confirm() in
+dialog_helpers.py, which offers OK and Cancel with their own labels. And that
+Alt+letter reaches the buttons around a notebook while the focus is in one of
+its pages (press_outer_mnemonic).
+
 Reads the shipped source with ast; needs polib for the catalogues.
 """
 import ast
@@ -31,6 +39,7 @@ import glob
 import io
 import os
 import re
+import types
 
 BASE = os.environ.get(
     'SHC',
@@ -178,9 +187,265 @@ def check_language(name, scopes, translate):
     check('dialogs were checked', checked > 10, str(checked))
 
 
+def _wx_names(node):
+    """The wx constants named anywhere in an expression: wx.YES_NO -> YES_NO."""
+    return {n.attr for n in ast.walk(node)
+            if isinstance(n, ast.Attribute)
+            and isinstance(n.value, ast.Name) and n.value.id == 'wx'}
+
+
+def check_escape():
+    """No question without a Cancel button, so that Escape answers it."""
+    print('== Escape closes every question ==')
+    found = []
+    boxes = 0
+    for path in sorted(glob.glob(os.path.join(BASE, '*.py'))):
+        src = io.open(path, encoding='utf-8').read()
+        for call in ast.walk(ast.parse(src, path)):
+            if not (isinstance(call, ast.Call)
+                    and isinstance(call.func, ast.Attribute)
+                    and call.func.attr == 'MessageDialog'):
+                continue
+            boxes += 1
+            style = [k.value for k in call.keywords if k.arg == 'style']
+            style += call.args[3:4]
+            names = set().union(*(_wx_names(s) for s in style)) if style else set()
+            if 'YES_NO' in names and 'CANCEL' not in names:
+                found.append(f"{os.path.basename(path)}:{call.lineno}")
+    check('message boxes were found', boxes >= 2, str(boxes))
+    check('no Yes/No box without Cancel', not found, ', '.join(found))
+
+    helpers = io.open(os.path.join(BASE, 'dialog_helpers.py'),
+                      encoding='utf-8').read()
+    tree = ast.parse(helpers)
+    confirm = next((f for f in ast.walk(tree)
+                    if isinstance(f, ast.FunctionDef) and f.name == 'confirm'),
+                   None)
+    check('dialog_helpers.confirm exists', confirm is not None)
+    if confirm is not None:
+        names = _wx_names(confirm)
+        check('confirm() offers OK and Cancel',
+              {'OK', 'CANCEL'} <= names and 'YES_NO' not in names,
+              str(sorted(names)))
+        check('confirm() can preselect Cancel', 'CANCEL_DEFAULT' in names)
+        check('confirm() is True only for OK',
+              'ID_OK' in names and 'ID_YES' not in names)
+
+
+def check_outer_letters():
+    """Alt+letter reaches the buttons around a notebook from inside a page.
+
+    In the device tree Alt+E and Alt+V did nothing: Windows looked for the
+    letter only among the controls of the tab page. press_outer_mnemonic()
+    in dialog_helpers.py looks for it among the controls around the
+    notebook. Run here against a stand-in for wx with the device dialog's
+    layout.
+    """
+    print('== Alt+letter from inside a tab page ==')
+    src = io.open(os.path.join(BASE, 'dialog_helpers.py'),
+                  encoding='utf-8').read()
+    tree = ast.parse(src)
+    wanted = ('mnemonic_of', 'press_outer_mnemonic')
+    module = ast.Module(body=[n for n in tree.body
+                              if isinstance(n, ast.FunctionDef)
+                              and n.name in wanted], type_ignores=[])
+    check('both helpers were found', len(module.body) == 2)
+    if len(module.body) != 2:
+        return
+
+    posted = []
+    state = {'focus': None}
+
+    class Window:
+        def __init__(self, parent=None, label='', shown=True, enabled=True):
+            self.parent, self.label = parent, label
+            self.shown, self.enabled = shown, enabled
+            self.children = []
+            if parent is not None:
+                parent.children.append(self)
+
+        def GetParent(self):
+            return self.parent
+
+        def GetChildren(self):
+            return list(self.children)
+
+        def GetLabel(self):
+            return self.label
+
+        def IsShown(self):
+            return self.shown
+
+        def IsEnabled(self):
+            return self.enabled
+
+        def AcceptsFocus(self):
+            return True
+
+        def SetFocus(self):
+            state['focus'] = self
+
+        def GetId(self):
+            return id(self)
+
+        def GetEventHandler(self):
+            return self
+
+    class Button(Window):
+        pass
+
+    class CheckBox(Window):
+        value = False
+
+        def GetValue(self):
+            return self.value
+
+        def SetValue(self, value):
+            self.value = value
+
+    class StaticText(Window):
+        def AcceptsFocus(self):
+            return False
+
+    class TextCtrl(Window):
+        pass
+
+    class CommandEvent:
+        def __init__(self, kind, ident):
+            self.kind, self.ident = kind, ident
+
+        def SetEventObject(self, obj):
+            self.obj = obj
+
+        def SetInt(self, value):
+            self.int = value
+
+    fake_wx = types.SimpleNamespace(
+        Button=Button, CheckBox=CheckBox, StaticText=StaticText,
+        CommandEvent=CommandEvent, wxEVT_BUTTON='button',
+        wxEVT_CHECKBOX='checkbox',
+        Window=types.SimpleNamespace(FindFocus=lambda: state['focus']),
+        PostEvent=lambda handler, evt: posted.append((handler, evt)))
+    env = {'wx': fake_wx}
+    exec(compile(module, 'dialog_helpers.py', 'exec'), env)
+    press, mnemonic_of = env['press_outer_mnemonic'], env['mnemonic_of']
+
+    check('the letter after "&"', mnemonic_of('S&ettings') == 'e')
+    check('"&&" is no letter', mnemonic_of('Fish && Chips') is None)
+    check('no "&", no letter', mnemonic_of('Close (Esc)') is None)
+
+    # The device dialog: notebook, status label and field, buttons.
+    panel = Window()
+    notebook = Window(panel)
+    page = Window(notebook)
+    Window(page, label='&Filter:')
+    tree = Window(page)
+    StaticText(panel, label='&Status:')
+    status = TextCtrl(panel, label='Ready & waiting')
+    history = Button(panel, label='&History (Ctrl+H)')
+    settings = Button(panel, label='S&ettings')
+    Button(panel, label='&Refresh (F5)', enabled=False)
+
+    class Key:
+        def __init__(self, letter, alt=True, ctrl=False):
+            self.letter, self.alt, self.ctrl = letter, alt, ctrl
+
+        def AltDown(self):
+            return self.alt
+
+        def ControlDown(self):
+            return self.ctrl
+
+        def GetUnicodeKey(self):
+            return ord(self.letter.upper())
+
+        def GetKeyCode(self):
+            return ord(self.letter.upper())
+
+    state['focus'] = tree
+    used = press(Key('e'), notebook)
+    check('Alt+E in the tree presses "Settings"',
+          used and posted and posted[-1][0] is settings
+          and posted[-1][1].kind == 'button')
+    posted.clear()
+    check('Alt+H presses "History"',
+          press(Key('h'), notebook) and posted[-1][0] is history)
+    posted.clear()
+    check('Alt+S moves to the field after the label',
+          press(Key('s'), notebook) and state['focus'] is status
+          and not posted)
+    state['focus'] = tree
+    check('a greyed-out button is not pressed',
+          press(Key('r'), notebook) and not posted)
+    check('a letter of the page is left to Windows',
+          not press(Key('f'), notebook) and not posted)
+    check('the content of a field is no letter',
+          not press(Key('w'), notebook))
+    check('without Alt nothing happens',
+          not press(Key('e', alt=False), notebook) and not posted)
+    check('AltGr (Ctrl+Alt) is left to the field',
+          not press(Key('e', ctrl=True), notebook) and not posted)
+    state['focus'] = history
+    check('outside the notebook Windows answers itself',
+          not press(Key('e'), notebook) and not posted)
+
+    for name, path in (('device dialog', 'device_dialog.py'),
+                       ('settings', 'settings_panel.py')):
+        text = io.open(os.path.join(BASE, path), encoding='utf-8').read()
+        check(f'the {name} hands Alt+letter to press_outer_mnemonic',
+              'press_outer_mnemonic(event, self.notebook)' in text)
+
+
+def check_named_keys(languages):
+    """A button of the device dialog names one key, not two.
+
+    Measured in NVDA on 8 Dec 2026: "Search (Ctrl+F) button Alt+C" - the
+    label named Ctrl+F and the "&" added Alt+C. The buttons that name a key
+    in brackets carry no "&" now, and the key works anywhere in the dialog.
+    The settings key is the letter the translated label names, so every
+    catalogue must name a letter the dialog has not taken.
+    """
+    print('== one key per button ==')
+    src = io.open(os.path.join(BASE, 'device_dialog.py'),
+                  encoding='utf-8').read()
+    named = sorted(set(re.findall(
+        r'_\("([^"]*\((?:Ctrl\+[A-Z]|F\d+)\))"\)', src)))
+    check('the buttons that name a key were found',
+          {'Search (Ctrl+F)', 'Refresh (F5)', 'History (Ctrl+H)',
+           'Platform status (Ctrl+P)', 'Settings (Ctrl+S)'} <= set(named),
+          str(named))
+    helpers_src = io.open(os.path.join(BASE, 'dialog_helpers.py'),
+                          encoding='utf-8').read()
+    tree = ast.parse(helpers_src)
+    module = ast.Module(body=[n for n in tree.body
+                              if isinstance(n, ast.FunctionDef)
+                              and n.name in ('shortcut_in', 'ctrl_letter_in')],
+                        type_ignores=[])
+    env = {'re': re}
+    exec(compile(module, 'dialog_helpers.py', 'exec'), env)
+    ctrl_letter_in = env['ctrl_letter_in']
+    taken = set('FHPTB')
+    match = re.search(r"_TAKEN_CTRL_LETTERS = frozenset\('([A-Z]+)'\)", src)
+    check('the dialog lists the letters it has taken',
+          match is not None and set(match.group(1)) == taken,
+          match.group(1) if match else 'missing')
+    for lang, translate in languages:
+        with_letter = [t for t in map(translate, named) if '&' in t.replace('&&', '')]
+        check(f'{lang}: no button that names a key has an Alt letter',
+              not with_letter, str(with_letter))
+        label = translate('Settings (Ctrl+S)')
+        letter = ctrl_letter_in(label)
+        check(f'{lang}: the settings button names a free Ctrl letter',
+              letter is not None and letter not in taken,
+              f'{label!r} -> {letter}')
+
+
 def main():
+    check_escape()
+    check_outer_letters()
     scopes = labels_by_function()
     check_language('English (source)', scopes, lambda text: text)
+    languages = [('English (source)', lambda text: text)]
 
     try:
         import polib
@@ -196,6 +461,9 @@ def main():
             check_language(
                 f'{lang} (locale/{lang})', scopes,
                 lambda text, c=catalogue: c.get(text, text))
+            languages.append((f'{lang} (locale/{lang})',
+                              lambda text, c=catalogue: c.get(text, text)))
+    check_named_keys(languages)
 
     print()
     if FAILED:

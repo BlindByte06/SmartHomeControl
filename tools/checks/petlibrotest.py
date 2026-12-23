@@ -392,8 +392,12 @@ def test_ui_rules():
     dialog = io.open(os.path.join(BASE, 'dialog_petlibro.py'), encoding='utf-8').read()
     confirm = dialog[dialog.index('    def _petlibro_confirm'):]
     confirm = confirm[:confirm.index('\n    def ', 10)]
-    check('die Rueckfrage hat Abbrechen vorausgewaehlt', 'wx.NO_DEFAULT' in confirm)
-    check('Escape bricht ab', 'SetEscapeId(wx.ID_NO)' in confirm)
+    # confirm() in dialog_helpers preselects Cancel and lets Escape answer
+    # it; acceleratortest.py checks the helper itself.
+    check('die Rueckfrage laeuft ueber confirm()',
+          'return confirm(' in confirm)
+    check('mit Abbrechen vorausgewaehlt (kein cancel_default=False)',
+          'cancel_default=False' not in confirm)
     run = dialog[dialog.index('    def _run_petlibro_action'):]
     run = run[:run.index('\n    def ', 10)]
     check('eine Aktion beginnt erst nach der Pruefung, ob schon eine laeuft',

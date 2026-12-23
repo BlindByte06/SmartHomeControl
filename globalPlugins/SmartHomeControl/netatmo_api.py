@@ -36,7 +36,8 @@ if "_" not in globals():  # fallback if initTranslation() fails
     def _(s):
         return s
 
-from .formatting import fmt_decimal, fmt_number
+# signal_level_text is imported from here by the dialog as well.
+from .formatting import fmt_decimal, fmt_number, signal_level_text  # noqa: F401
 from .http_session import SafeSession
 
 from .constants import (
@@ -64,19 +65,6 @@ def signal_level(value, levels):
         if value >= threshold:
             return key
     return 'very_good'
-
-
-def signal_level_text(key):
-    """A signal level key in the current language."""
-    # Translators: Signal strength levels of a Netatmo device, as in
-    # "Wi-Fi signal: good".
-    names = {
-        'weak': _("weak"),
-        'medium': _("medium"),
-        'good': _("good"),
-        'very_good': _("very good"),
-    }
-    return names.get(key, key)
 
 
 # ============================================================

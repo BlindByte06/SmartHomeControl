@@ -241,6 +241,8 @@ class CozytouchWaterHeater:
         self.is_netatmo = False
         self.is_vesync = False
         self.is_offline = False
+        # Polls in a row without an answer (see CozytouchAPI._note_missed_poll).
+        self._missed_polls = 0
         self.is_sensor = False
         self.is_water_sensor = False
         self.is_temperature_sensor = False
@@ -705,5 +707,6 @@ class CozytouchWaterHeater:
             if caps is not None:
                 self.apply_capabilities(caps)
                 self.is_offline = False
+                self._missed_polls = 0
         except Exception as e:
             log.debug(f"Cozytouch: _update_status failed for {self.name}: {e}")

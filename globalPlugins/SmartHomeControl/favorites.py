@@ -280,6 +280,13 @@ class DeviceFavorites:
     def is_favorite(self, uuid):
         """Checks whether a device is a favorite"""
         return any(f.get('uuid') == uuid for f in self._favorites)
+
+    def get_slot(self, uuid):
+        """The layer slot of favourite ``uuid`` (1-9), or None."""
+        for fav in self._favorites:
+            if fav.get('uuid') == uuid:
+                return fav.get('slot')
+        return None
     
     def get_all(self):
         """Returns all favorites"""

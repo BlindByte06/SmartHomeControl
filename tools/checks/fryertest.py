@@ -572,9 +572,13 @@ def test_tree_rows_are_keyed():
           all(keys.count(k) <= 2 for k in set(keys)),
           ', '.join(sorted({k for k in keys if keys.count(k) > 1})) or 'none')
     # The rebuild has to use them, otherwise the keys are decoration and the
-    # focus lands on whatever moved into the old position.
+    # focus lands on whatever moved into the old position. VeSync, Cozytouch
+    # and Petlibro share one rebuild in device_dialog.py.
     src = io.open(path, encoding='utf-8').read()
-    check("the rebuild restores by key", 'focused_key' in src)
+    shared = io.open(os.path.join(BASE, 'device_dialog.py'),
+                     encoding='utf-8').read()
+    check("the rebuild restores by key",
+          '_rebuild_children_keeping_focus' in src and 'focused_key' in shared)
 
 
 class FakeItem:
@@ -645,6 +649,11 @@ class FakeDialog:
 
     def _compute_vesync_device_label(self, device):
         return 'device'
+
+    def _set_device_label(self, device_item, label, device=None):
+        # As in the device tree: no favorites slot to keep.
+        if self.tree.GetItemText(device_item) != label:
+            self.tree.SetItemText(device_item, label)
 
     def _fill_vesync_device_children(self, device_item, device):
         self.tree.children = [FakeItem(t, d) for t, d in self.new_rows]
@@ -751,10 +760,26 @@ def test_focus_survives_a_vanishing_line():
         check('the rebuild was found', False)
         return
 
+    # The VeSync rebuild hands the work to the one in device_dialog.py.
+    shared_path = os.path.join(BASE, 'device_dialog.py')
+    shared_src = io.open(shared_path, encoding='utf-8').read()
+    shared = None
+    for node in ast.walk(ast.parse(shared_src)):
+        if (isinstance(node, ast.FunctionDef)
+                and node.name == '_rebuild_children_keeping_focus'):
+            shared = ast.get_source_segment(shared_src, node)
+            break
+    if shared is None:
+        check('the shared rebuild was found', False)
+        return
+
     wx_stub = _types.SimpleNamespace(CallAfter=lambda *a, **k: None)
     env = {'wx': wx_stub}
     exec(compile(ast.parse(func), path, 'exec'), env)
+    exec(compile(ast.parse(shared), shared_path, 'exec'), env)
     rebuild = env['_rebuild_vesync_children_preserving_focus']
+    FakeDialog._rebuild_children_keeping_focus = (
+        env['_rebuild_children_keeping_focus'])
 
     # While cooking, with the reader parked on the temperature.
     cooking = _rows(

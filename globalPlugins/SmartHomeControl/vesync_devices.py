@@ -26,7 +26,7 @@ if "_" not in globals():  # fallback outside of NVDA
     def _(s):
         return s
 
-from .formatting import fmt_decimal
+from .formatting import fmt_decimal, pm_text
 
 
 # Fields of a payload that identify the account - masked before a payload
@@ -734,13 +734,11 @@ class VeSyncPurifier(_VeSyncBaseDevice):
             # Translators: Status announcement: air quality level.
             parts.append(_("Air quality: {level}").format(level=aq_de))
         if self.air_quality_value is not None:
-            # Translators: Status announcement: particulate matter PM2.5.
-            parts.append(_("PM2.5: {value} micrograms per cubic meter").format(
-                value=self.air_quality_value))
+            parts.append(pm_text('pm25', self.air_quality_value, spoken=True))
         if self.pm1 is not None:
-            parts.append(f"PM1.0: {self.pm1}")
+            parts.append(pm_text('pm1', self.pm1, spoken=True))
         if self.pm10 is not None:
-            parts.append(f"PM10: {self.pm10}")
+            parts.append(pm_text('pm10', self.pm10, spoken=True))
         if self.filter_life is not None:
             # Translators: Status announcement: remaining filter life.
             parts.append(_("Filter: {value}%").format(value=self.filter_life))

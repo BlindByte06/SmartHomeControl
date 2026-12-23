@@ -2,6 +2,62 @@
 
 The GitHub release notes are built from the section of the released version.
 
+## 26.12.2 (December 2026)
+
+### New Features
+
+- Pressed twice, the energy command shows the consumption of every metering plug in a reading window, one plug per line.
+- Ctrl+S in the device menu opens the settings (in German Strg+E, the letter of "Einstellungen").
+
+### Changes
+
+- A device that can be switched has one row for its state and the switch, such as "Status: on - press Enter to toggle", on Meross, VeSync and Cozytouch.
+- A collapsed Meross device shows its state, such as "on", "2 of 4 on", a temperature or "no water".
+- States after a colon are written in lower case, such as "Boost: on".
+- Rows that change a setting end in "press Enter to change", also for the Netatmo heating schedule and the fan speed of a purifier.
+- The Wi-Fi signal of Cozytouch and Petlibro devices is a word with the dBm value, such as "good (-58 dBm)".
+- Fine dust is shown with its unit µg/m³ in every language, and announcements say the unit in words.
+- A water sensor is announced as "no water" instead of "dry".
+- The device search compares the name and model of a device, not its state, and keeps the search text as it was typed. The hit is read once.
+- The device menu and the settings announce the current tab by name.
+- The lists of the history and the platform status have a name, and their first entry is selected.
+- In the history and the platform status, a changed view is announced before the number of entries.
+- The details of a history entry are shown line by line, with the name of the platform.
+- The history says how many days its events fall on.
+- The platform status says "connected", "reconnected" or "temporarily unreachable".
+- Ctrl+T in the device menu also says how long ago the devices were updated.
+- After F5 the duration is announced in seconds, with the decimal separator of the language.
+- A saved password is noted in the label of its field.
+- The submenu in NVDA's Tools menu has an accelerator key.
+- The buttons of the device menu name one key each instead of a shortcut and an Alt letter, and Ctrl+F, Ctrl+H and F5 work anywhere in the dialog.
+- F1 outside the device list shows every key of the device menu in a reading window, one per line. The F1 help of the favorites tab also names Ctrl+F, Ctrl+P and the key of the settings.
+- The prompt before the history is deleted has the buttons "Delete" and "Cancel" instead of "Yes" and "No".
+- The device search finds devices before platforms and categories, also when it is started from the favorites.
+- In the Netatmo thermostat dialog the focus starts on the temperature, and the duration controls form the group "Duration".
+- Announcements say "1 device" and "1 change" instead of "1 device(s)" and "1 change(s)".
+
+### Bug Fixes
+
+- In the device menu, the focus on a row of a Cozytouch or Petlibro device stays on that row when rows above it appear or disappear.
+- When the device menu is rebuilt, the selection returns to the same row of a Cozytouch or Petlibro device or a VeSync air fryer instead of its first information row.
+- Escape cancels every safety prompt of the add-on, for instance before the history is deleted or the filter life of a purifier is reset.
+- The accelerator keys of controls outside the tabs work while the focus is inside a tab, in the device menu and in the settings.
+- In the settings, the notification options of VeSync, Cozytouch and Petlibro are announced with their group.
+- A Meross hub is announced with the number of its sensors.
+- After a Meross lamp is switched, the focus stays on the switch row and only the new state is read.
+- After the brightness, the light color or the color of a Meross lamp is changed, the focus stays on that row.
+- The brightness dialog of a Meross lamp accepts 1 to 100; the lamp is switched off with its status row.
+- A Meross lamp in warm white shows "Light color: warm white" in the device menu, also after NVDA is restarted, instead of its last color.
+- The light color and color dialogs of a Meross lamp name a current value only for the mode the lamp is in.
+- The device search also selects an outlet of a power strip that is collapsed.
+- The favorites tab shows a changed state after the next update, not only after F5.
+- A Cozytouch device is shown offline only after several polls in a row went unanswered.
+- A changed boost duration of a Cozytouch water heater is recorded in the history.
+- After F5 in the favorites tab the focus stays on the same entry instead of moving to the list of all devices, and open groups and devices stay open.
+- A device switched in the favorites tab keeps its slot number.
+- After a refresh fails, the focus returns to where it was.
+- The dialogs of the add-on no longer open without speech and braille while NVDA waits for a web view of another program.
+
 ## 26.12.1 (December 2026)
 
 ### New Features

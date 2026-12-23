@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Smart Home Control 26.12.1</title>
+<title>Smart Home Control 26.12.2</title>
 <style>
 body { font-family: Segoe UI, Arial, sans-serif; line-height: 1.6; max-width: 60em; margin: 1.5em auto; padding: 0 1em; }
 h1, h2, h3, h4, h5 { line-height: 1.25; }
@@ -57,24 +57,30 @@ gespeichert.</p>
   Liste aller Geräte mit ihrem Zustand in einem Lesefenster, Zeile für Zeile
   und auf der Braillezeile lesbar.</li>
 </ul>
-<p>Der Einstellungs-Dialog ist über die Schaltfläche „Einstellungen" (Alt+E)
-im Geräte-Menü erreichbar. Geräte-Menü und Einstellungen stehen außerdem im
+<p>Der Einstellungs-Dialog ist über die Schaltfläche „Einstellungen"
+(Strg+E) im Geräte-Menü erreichbar. Geräte-Menü und Einstellungen stehen außerdem im
 NVDA-Menü unter Werkzeuge → Smart Home Control. Hinter jedem der beiden
 Einträge steht in Klammern der Tastenbefehl, der ihm gerade zugewiesen
 ist.</p>
-<p>Im geöffneten Geräte-Menü wirken zusätzlich diese Tasten:</p>
+<p>Im geöffneten Geräte-Menü wirken zusätzlich diese Tasten. Strg + B und
+F1 gehören zur Geräteliste, alle anderen gehen überall im Dialog; die
+Schaltflächen unter der Liste nennen ihre Taste in Klammern.</p>
 <ul>
 <li><strong>Strg + H</strong>: Geräteverlauf (siehe unten)</li>
 <li><strong>Strg + P</strong>: Plattform-Status – was gestört war und welche
   Geräte nicht geantwortet haben (siehe unten)</li>
 <li><strong>Strg + T</strong>: Statuszeile erneut ansagen</li>
 <li><strong>Strg + F</strong>: Gerät suchen – durchsucht Plattformen,
-  Kategorien, Geräte und die Ausgänge einer Steckdosenleiste. Dieselbe Suche
-  noch einmal springt zum nächsten Treffer.</li>
+  Kategorien, Geräte und die Ausgänge einer Steckdosenleiste. Bei Geräten
+  zählen Name und Modell, nicht ihr Zustand. Dieselbe Suche noch einmal
+  springt zum nächsten Treffer.</li>
 <li><strong>Strg + B</strong>: das gewählte Gerät oder den gewählten Ausgang zu
 den Favoriten hinzufügen oder daraus entfernen</li>
-<li><strong>F1</strong>: Hilfe zum gewählten Gerät mit seinen Möglichkeiten</li>
+<li><strong>F1</strong>: in der Geräteliste Hilfe zum gewählten Gerät mit
+seinen Möglichkeiten; sonst im Dialog ein Lesefenster mit allen Tasten,
+eine pro Zeile</li>
 <li><strong>F5</strong>: Geräteliste aktualisieren</li>
+<li><strong>Strg + E</strong>: Einstellungen öffnen</li>
 </ul>
 <p>Alle Befehle lassen sich mit eigenen Tastenkürzeln belegen; auch die
 Standard-Belegung kann geändert werden: <strong>NVDA-Menü → Optionen →
@@ -87,7 +93,9 @@ werden bei Bedarf dort mit einem eigenen Kürzel versehen:</p>
   Verbrauchszähler im Gerät – der zählt auch weiter, wenn NVDA nicht läuft.
   Nur wenn ein Gerät diese Abfrage nicht unterstützt, wird auf im
   Hintergrund gesammelte Stichproben zurückgegriffen (dann als „geschätzt"
-  gekennzeichnet, da sie nur die NVDA-Laufzeit abdecken).</li>
+  gekennzeichnet, da sie nur die NVDA-Laufzeit abdecken). <strong>Zweimal
+  gedrückt</strong> erscheinen die Werte in einem Lesefenster, eine
+  Messsteckdose pro Zeile.</li>
 <li><strong>Verbindungsdiagnose</strong> – sagt pro Plattform den
   Verbindungsstatus an, dazu Netzwerkstatus und die Restlaufzeit des
   Netatmo-Tokens. Bei einer Störung steht dabei, seit wann sie besteht und
@@ -162,10 +170,11 @@ zehnten Favoriten sind die Ziffern vergeben; solche Geräte bleiben über das
 Geräte-Menü erreichbar und rücken nach, sobald eine Ziffer frei wird.</p>
 <hr />
 <h2 id="unterstutzte-plattformen-und-gerate">Unterstützte Plattformen und Geräte</h2>
-<p>Die Erweiterung unterstützt vier Smart-Home-Plattformen. Jede lässt sich
-einzeln aktivieren; es wird nur benötigt, was tatsächlich verwendet wird.
-<strong>Cozytouch/Atlantic ist experimentell</strong> – dort ist bisher nur
-ein einziges Gerätemodell getestet.</p>
+<p>Die Erweiterung unterstützt fünf Smart-Home-Plattformen: Meross, Netatmo,
+VeSync, Cozytouch/Atlantic und Petlibro. Jede lässt sich einzeln aktivieren;
+es wird nur benötigt, was tatsächlich verwendet wird.
+<strong>Cozytouch/Atlantic und Petlibro sind experimentell</strong> – dort sind
+bisher nur wenige Gerätemodelle getestet.</p>
 <h3 id="meross">Meross</h3>
 <p>Die Anmeldung erfolgt mit E-Mail und Passwort des Meross-Kontos. Auch
 externe Änderungen (z. B. Schalten über die Meross-App, Alexa oder den
@@ -586,7 +595,11 @@ freien Wert ändern – und die dann neu angezeigte Redirect-URI wieder bei
 <h2 id="bedienung">Bedienung</h2>
 <p>Im Geräte-Menü sind die Geräte nach Plattform und Typ in einer Baumansicht
 gruppiert. Navigiert wird mit den Pfeiltasten; mit Eingabe oder Leertaste
-wird geschaltet oder ein Wert geändert. Häufig genutzte Geräte können als
+wird geschaltet oder ein Wert geändert. Schon zugeklappt nennt jede
+Gerätezeile, was das Gerät gerade tut – „ein", „2 von 4 ein", die Temperatur
+eines Sensors oder „kein Wasser". Was sich ändern lässt, ist eine einzige
+Zeile mit Wert und Taste, etwa „Status: ein - Enter zum Umschalten" oder
+„Modus: Auto - Enter zum Ändern". Häufig genutzte Geräte können als
 Favoriten markiert werden (Eintrag „Zu Favoriten hinzufügen" am Gerät); sie
 erscheinen dann zusätzlich im Favoriten-Tab. In den Einstellungen lässt sich
 festlegen, welcher Tab (alle Geräte oder Favoriten) beim Öffnen des Menüs
@@ -817,6 +830,10 @@ vorübergehend ausfallen.</p>
   als nicht erreichbar gekennzeichnet – die Favoriten dazu bleiben benutzbar.
   Sobald der Hub wieder antwortet, kommen sie von selbst zurück, ohne
   NVDA-Neustart.</li>
+<li><strong>Statt eines Dialogs kommt „NVDA wartet auf ein Fenster eines
+  anderen Programms":</strong> NVDA hängt an einem fremden Fenster fest und
+  könnte den Dialog nicht vorlesen, deshalb öffnet er sich nicht. Ein Neustart
+  von NVDA behebt das.</li>
 </ul>
 <h2 id="plattform-status">Plattform-Status</h2>
 <p><strong>Strg + P</strong> im Geräte-Menü, oder die Schaltfläche neben dem

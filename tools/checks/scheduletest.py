@@ -254,9 +254,79 @@ def test_confirmation(mod):
           device._caps.get(165) == '0', str(device._caps.get(165)))
 
 
+def test_missed_polls(mod):
+    """Ein einzelner unbeantworteter Abruf macht das Geraet nicht offline.
+
+    Am 08.12.2026 im NVDA-Log: fuenf Abrufe in zwanzig Minuten ohne Werte,
+    zwei davon Lese-Timeouts, drei ohne jede Zeile im Log. Jeder der drei
+    zeigte die Waermepumpe bis zum naechsten Abruf als offline.
+    """
+    print('== Cozytouch: offline erst nach mehreren Fehlschlaegen ==')
+    api_mod = importlib.import_module('shcschedule.cozytouch_api')
+    logged = []
+    api_mod.log = type('L', (), {
+        'debug': staticmethod(lambda *a, **k: None),
+        'info': staticmethod(logged.append),
+        'warning': staticmethod(logged.append),
+        'error': staticmethod(logged.append)})()
+    api = api_mod.CozytouchAPI()
+    answers = []
+
+    def fetch(device_id):
+        answer = answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    api._fetch_capabilities = fetch
+    device = make_device(mod, api)
+    device.is_cozytouch = True
+    device.is_offline = False
+
+
+    def poll(answer):
+        answers.append(answer)
+        return api.update_device_status([device])
+
+    report = poll(None)
+    check('ein leerer Abruf: noch online', not device.is_offline)
+    check('aber als fehlend gemeldet', report['missing'] and not report['answered'],
+          str(report))
+    poll(TimeoutError('spaet'))
+    check('ein Timeout danach: noch online', not device.is_offline)
+    poll([{'capabilityId': 165, 'value': '0'}])
+    check('eine Antwort setzt den Zaehler zurueck',
+          device._missed_polls == 0 and not device.is_offline,
+          str(device._missed_polls))
+    for _ in range(api_mod.OFFLINE_AFTER_MISSES - 1):
+        poll(None)
+    check('knapp unter der Grenze: online', not device.is_offline)
+    poll(None)
+    check('an der Grenze: offline', device.is_offline)
+    check('und das Log sagt es', any('offline' in str(m) for m in logged),
+          str(logged))
+    poll([{'capabilityId': 165, 'value': '0'}])
+    check('die naechste Antwort holt es zurueck', not device.is_offline)
+
+    print('== Cozytouch: der Grund steht im Log ==')
+    logged.clear()
+    api = api_mod.CozytouchAPI()
+    api._request = lambda *a, **k: (503, {'message': 'geheim', 'error': 'x'})
+    check('ohne Liste kommt None', api._fetch_capabilities(1) is None)
+    check('das Log nennt den HTTP-Status und die Schluessel',
+          logged and 'HTTP 503' in logged[-1]
+          and 'error, message' in logged[-1], str(logged))
+    check('aber keine Werte', 'geheim' not in str(logged))
+    api._request = lambda *a, **k: (502, '<html> Bad   Gateway </html>')
+    api._fetch_capabilities(1)
+    check('eine Textseite mit ihrem Anfang', "Bad Gateway" in logged[-1],
+          str(logged[-1:]))
+
+
 def main():
     mod = load_devices()
     test_confirmation(mod)
+    test_missed_polls(mod)
     # Ohne das wartet jeder misslungene Schreibvorgang dreimal drei Sekunden.
     mod.SCHEDULE_READBACK_PAUSE = 0
 

@@ -40,9 +40,10 @@ if "_" not in globals():  # fallback if initTranslation() fails
         return s
 
 from .errors import log_failure
+from .formatting import wifi_dbm_text
 from .history import get_history
 from .favorites import get_favorites
-from .dialog_helpers import _beep
+from .dialog_helpers import _beep, confirm
 from .constants import (
     BEEP_ON, BEEP_OFF, BEEP_ACTION, BEEP_ERROR, WEEKDAY_NAMES,
     PETLIBRO_WATER_MODE_NAMES,
@@ -153,22 +154,16 @@ class _PetlibroDialogMixin:
         return chosen
 
     def _petlibro_confirm(self, question, title, yes_label):
-        """Yes/No with Cancel preselected; True only on an explicit yes."""
-        dlg = wx.MessageDialog(self, question, title,
-                               wx.YES_NO | wx.NO_DEFAULT | wx.ICON_QUESTION)
-        # Translators: Cancel button of a Petlibro safety question.
-        dlg.SetYesNoLabels(yes_label, _("&Cancel"))
-        try:
-            dlg.SetEscapeId(wx.ID_NO)
-        except Exception as e:
-            log.debug(f"Ignored error in _petlibro_confirm: {e}")
+        """Cancel preselected, Escape cancels; True only on an explicit yes."""
         previous = getattr(self, '_suppress_live_updates', False)
         self._suppress_live_updates = True
         try:
-            return dlg.ShowModal() == wx.ID_YES
+            return confirm(self, question, title, yes_label,
+                           # Translators: Cancel button of a Petlibro safety
+                           # question.
+                           _("&Cancel"))
         finally:
             self._suppress_live_updates = previous
-            dlg.Destroy()
 
     def _run_petlibro_action(self, device, action_call, on_result, pending=None,
                              on_start=None, worker_done=None):
@@ -632,7 +627,7 @@ class _PetlibroDialogMixin:
             self,
             # Translators: Prompt for the low water warning threshold of a
             # fountain.
-            _("Warn when the water is below (millilitres, 650 to 3000):"),
+            _("Warn when the water is below (milliliters, 650 to 3000):"),
             # Translators: Title of the low water threshold input. {name} =
             # fountain.
             _("{name}: water warning").format(name=device.name),
@@ -657,7 +652,7 @@ class _PetlibroDialogMixin:
         except ValueError:
             _beep(BEEP_ERROR)
             # Translators: Invalid input for the low water threshold.
-            ui.message(_("Invalid input - enter millilitres between 650 and "
+            ui.message(_("Invalid input - enter milliliters between 650 and "
                          "3000"))
             return
 
@@ -777,18 +772,23 @@ class _PetlibroDialogMixin:
         if is_favorite_view or favorites.is_favorite(device.unique_id):
             # Translators: Action entry in the device tree.
             return {'text': _("Remove from favorites - Enter"), 'kind': 'action',
-                    'action': 'favorite_remove'}
+                    'action': 'favorite_remove', 'key': 'favorite'}
         # Translators: Action entry in the device tree.
         return {'text': _("Add to favorites - Enter"), 'kind': 'action',
-                'action': 'favorite_add'}
+                'action': 'favorite_add', 'key': 'favorite'}
+
+    # Every row carries a ``key`` that names it independently of its text
+    # and position, so the focus stays on it when rows above it come or go
+    # (see _rebuild_children_keeping_focus).
+    @staticmethod
+    def _petlibro_info(text, key):
+        return {'text': text, 'kind': 'info', 'action': None, 'key': key}
 
     @staticmethod
-    def _petlibro_info(text):
-        return {'text': text, 'kind': 'info', 'action': None}
-
-    @staticmethod
-    def _petlibro_action(text, action):
-        return {'text': text, 'kind': 'action', 'action': action}
+    def _petlibro_action(text, action, key=None):
+        # An action occurs at most once per device, so its name will do.
+        return {'text': text, 'kind': 'action', 'action': action,
+                'key': key or action}
 
     def _compute_petlibro_items(self, device, is_favorite_view=False):
         """Single source of truth for the tree items of a Petlibro device."""
@@ -796,7 +796,7 @@ class _PetlibroDialogMixin:
         items = []
         if device.is_offline:
             # Translators: Status entry in the device tree.
-            items.append(info(_("Status: offline")))
+            items.append(info(_("Status: offline"), 'status'))
             items.append(self._compute_petlibro_favorite_item(device, is_favorite_view))
             return items
 
@@ -806,10 +806,11 @@ class _PetlibroDialogMixin:
                 # Translators: A Petlibro device reports a fault. {detail} =
                 # what it is, e.g. "water tank empty or not seated on its
                 # base".
-                items.append(info(_("Fault: {detail}").format(detail=detail)))
+                items.append(info(_("Fault: {detail}").format(detail=detail),
+                                  'fault'))
             else:
                 # Translators: A Petlibro device reports a fault without text.
-                items.append(info(_("Fault reported by the device")))
+                items.append(info(_("Fault reported by the device"), 'fault'))
 
         if device.is_feeder:
             items.extend(self._compute_petlibro_feeder_items(device))
@@ -820,26 +821,31 @@ class _PetlibroDialogMixin:
             # {model} = its model number.
             items.append(info(_("Model {model} is not supported yet - only "
                                 "the status is shown").format(
-                model=device.model or "?")))
+                model=device.model or "?"), 'unsupported'))
 
         battery = device.battery_text()
         if battery:
             # Translators: Battery of a Petlibro device in the device tree.
             # {battery} = e.g. "50 percent, on battery".
-            items.append(info(_("Battery: {battery}").format(battery=battery)))
+            items.append(info(_("Battery: {battery}").format(battery=battery),
+                              'battery'))
         if device.light_on is not None:
             items.append(action(
                 # Translators: Combined info+action label: the light of a
                 # Petlibro device, switchable with Enter.
                 _("Light: {state} - press Enter to toggle").format(
-                    state=_("On") if device.light_on else _("Off")),
+                    state=_("on") if device.light_on else _("off")),
                 'petlibro_light'))
         ws = device.wifi_signal
         if ws is not None:
-            items.append(info(_("Wi-Fi signal: {dbm} dBm").format(dbm=ws)))
+            # Translators: Line in the device tree: Wi-Fi signal of a device.
+            # {level} = the strength, as a word or as a word with dBm. F1
+            # finds its help by the beginning of this text.
+            items.append(info(_("Wi-Fi signal: {level}").format(
+                level=wifi_dbm_text(ws)), 'wifi_signal'))
         if device.firmware:
             items.append(info(_("Firmware version: {version}").format(
-                version=device.firmware)))
+                version=device.firmware), 'firmware'))
         items.append(self._compute_petlibro_favorite_item(device, is_favorite_view))
         return items
 
@@ -850,7 +856,7 @@ class _PetlibroDialogMixin:
         if low is not None:
             # Translators: Food supply of a feeder in the device tree.
             items.append(info(_("Food supply: low - refill") if low
-                              else _("Food supply: sufficient")))
+                              else _("Food supply: sufficient"), 'food_supply'))
         count, portions = device.today_count, device.today_portions
         if count is not None:
             # Translators: What a feeder gave today, planned meals and
@@ -858,7 +864,8 @@ class _PetlibroDialogMixin:
             # {amount} = e.g. "8 portions".
             items.append(info(_("Fed today in total (plan and by hand): "
                                 "{times} times, {amount}").format(
-                times=count, amount=portions_text(portions or 0))))
+                times=count, amount=portions_text(portions or 0)),
+                'fed_today'))
         last = device.last_feed
         if last:
             when = record_time_text(last["time"])
@@ -877,12 +884,12 @@ class _PetlibroDialogMixin:
                 if label:
                     # The meal's own name as typed in the app.
                     text = f"{text} ({label})"
-            items.append(info(text))
+            items.append(info(text, 'last_feed'))
         nxt = device.next_feed
         if nxt:
             # Translators: The next planned meal. {time} = HH:MM, {amount}.
             items.append(info(_("Next feeding: {time}, {amount}").format(
-                time=nxt[0], amount=portions_text(nxt[1]))))
+                time=nxt[0], amount=portions_text(nxt[1])), 'next_feed'))
         # Translators: Action entry: give food now.
         items.append(action(_("Feed now - press Enter"), 'petlibro_feed'))
         plan = device.feeding_plan_enabled
@@ -891,7 +898,7 @@ class _PetlibroDialogMixin:
                 # Translators: Combined info+action label: the feeding plan
                 # of a feeder, switchable with Enter.
                 _("Feeding plan: {state} - press Enter to toggle").format(
-                    state=_("On") if plan else _("Off")),
+                    state=_("on") if plan else _("off")),
                 'petlibro_plan'))
         done = device.meals_done_text()
         if done:
@@ -946,7 +953,7 @@ class _PetlibroDialogMixin:
                 # Translators: Water level of a fountain. {level} = e.g.
                 # "73 percent, about 2100 ml".
                 text = _("Water level: {level}").format(level=level)
-            items.append(info(text))
+            items.append(info(text, 'water_level'))
         drunk = device.drink_today_ml
         if drunk is not None:
             count = device.drink_today_count
@@ -1002,7 +1009,9 @@ class _PetlibroDialogMixin:
                     # "45 seconds", {version} = the firmware it needs.
                     _("Flow duration: {duration} - changing it needs firmware "
                       "{version} or later").format(
-                        duration=duration_text(seconds), version="0.3.25")))
+                        duration=duration_text(seconds), version="0.3.25"),
+                    # The same row as the changeable flow duration above.
+                    'petlibro_flow_duration'))
         limit = device.low_water_ml
         if limit:
             items.append(action(
@@ -1054,15 +1063,16 @@ class _PetlibroDialogMixin:
     def _fill_petlibro_device_children(self, device_node, device, is_favorite_view=False):
         for item in self._compute_petlibro_items(device, is_favorite_view=is_favorite_view):
             if item['kind'] == 'info':
-                self._append_info(device_node, device, item['text'])
+                self._append_info(device_node, device, item['text'],
+                                  key=item.get('key'))
             else:
-                self._append_action(device_node, device, item['text'], item['action'])
+                self._append_action(device_node, device, item['text'],
+                                    item['action'], key=item.get('key'))
 
     def _live_update_petlibro_children(self, device_item, device):
         """Incremental live update (no rebuild if the structure is unchanged)."""
-        new_label = self._compute_petlibro_device_label(device)
-        if self.tree.GetItemText(device_item) != new_label:
-            self.tree.SetItemText(device_item, new_label)
+        self._set_device_label(
+            device_item, self._compute_petlibro_device_label(device), device)
 
         data = self.tree.GetItemData(device_item) or {}
         expected = self._compute_petlibro_items(
@@ -1077,6 +1087,12 @@ class _PetlibroDialogMixin:
         if matches:
             for ch, exp in zip(children, expected):
                 ch_data = self.tree.GetItemData(ch) or {}
+                # Same count is not the same list: one row can drop out while
+                # another comes in, and a text swap would quietly turn the
+                # focused row into a different one.
+                if ch_data.get('key') != exp.get('key'):
+                    matches = False
+                    break
                 if exp['kind'] == 'info' and ch_data.get('type') != 'info':
                     matches = False
                     break
@@ -1109,48 +1125,13 @@ class _PetlibroDialogMixin:
             log.debug(f"Petlibro tree update failed: {e}")
 
     def _rebuild_petlibro_children_preserving_focus(self, device_item, device):
-        """Rebuilds the children without losing the focus position."""
-        focused = self.tree.GetFocusedItem()
-        index = -1
-        if focused.IsOk():
-            child, cookie = self.tree.GetFirstChild(device_item)
-            pos = 0
-            while child.IsOk():
-                if child == focused:
-                    index = pos
-                    break
-                pos += 1
-                child, cookie = self.tree.GetNextChild(device_item, cookie)
-
-        new_label = self._compute_petlibro_device_label(device)
-        if self.tree.GetItemText(device_item) != new_label:
-            self.tree.SetItemText(device_item, new_label)
+        """Rebuilds the children; the focus stays on its row (by key)."""
         data = self.tree.GetItemData(device_item) or {}
-        self.tree.DeleteChildren(device_item)
-        self._fill_petlibro_device_children(
-            device_item, device, is_favorite_view=bool(data.get('favorite_view')))
-
-        if index >= 0:
-            child, cookie = self.tree.GetFirstChild(device_item)
-            pos = 0
-            target = None
-            last = child
-            while child.IsOk():
-                if pos == index:
-                    target = child
-                    break
-                last = child
-                pos += 1
-                child, cookie = self.tree.GetNextChild(device_item, cookie)
-            if target is None and last and last.IsOk():
-                target = last
-            if target and target.IsOk():
-                self._suppress_tree_focus_event = True
-                try:
-                    self.tree.SelectItem(target)
-                    self.tree.SetFocusedItem(target)
-                finally:
-                    wx.CallAfter(setattr, self, '_suppress_tree_focus_event', False)
+        self._rebuild_children_keeping_focus(
+            device_item, self._compute_petlibro_device_label(device),
+            lambda: self._fill_petlibro_device_children(
+                device_item, device,
+                is_favorite_view=bool(data.get('favorite_view'))))
 
     def _add_petlibro_devices_to_category(self, cat, devices):
         for device in devices:
@@ -1523,24 +1504,19 @@ class PetlibroMealsDialog(wx.Dialog):
         plan = self._selected()
         if not plan:
             return
-        dlg = wx.MessageDialog(
+        confirmed = confirm(
             self,
             # Translators: Safety question before a meal is deleted. {meal} =
             # the meal's line, e.g. "Breakfast, 07:00, 3 portions".
             _("Delete the meal {meal} for good?").format(meal=self._row_text(plan)),
             # Translators: Title of the delete question.
             _("Delete meal"),
-            wx.YES_NO | wx.NO_DEFAULT | wx.ICON_WARNING)
-        # Translators: Buttons of the delete question.
-        dlg.SetYesNoLabels(_("&Delete"), _("&Cancel"))
-        try:
-            dlg.SetEscapeId(wx.ID_NO)
-        except Exception as e:
-            log.debug(f"Ignored error in _on_delete: {e}")
-        try:
-            confirmed = dlg.ShowModal() == wx.ID_YES
-        finally:
-            dlg.Destroy()
+            # Translators: Button of the delete question that deletes the
+            # meal.
+            _("&Delete"),
+            # Translators: Button that cancels a safety prompt.
+            _("&Cancel"),
+            icon=wx.ICON_WARNING)
         if not confirmed:
             ui.message(_("Cancelled"))
             return

@@ -20,7 +20,8 @@ if "_" not in globals():  # fallback if initTranslation() fails
     def _(s):
         return s
 
-from .formatting import fmt_decimal, fmt_number
+from .dialog_helpers import with_settings_key
+from .formatting import fmt_decimal, fmt_number, pm_prefix, pm_text
 from .constants import (
     VESYNC_PURIFIER_MODE_NAMES, VESYNC_FAN_MODE_NAMES,
     VESYNC_AIR_QUALITY_NAMES,
@@ -30,6 +31,41 @@ from .constants import (
 class _ContextHelpMixin:
     """F1 context help: general help and device-specific help."""
 
+    def _show_key_help(self):
+        """Every key of the device dialog, one per line, in a reading window.
+
+        F1 outside the two trees shows it. It used to be spoken in one piece
+        and only when nothing was selected in the tree - which never happens,
+        so nobody heard it.
+        """
+        ui.browseableMessage(
+            with_settings_key(
+                # Translators: F1 help of the device menu outside the device
+                # list: one keyboard shortcut per line. The keys up to "Esc"
+                # work anywhere in the dialog, the ones after "In the device
+                # list:" there only. {settings} is replaced by the key of the
+                # settings button as its label names it (English: Ctrl+S);
+                # keep it on a line of its own.
+                _("F5: refresh\n"
+                  "Ctrl+F: find device\n"
+                  "Ctrl+H: show history\n"
+                  "Ctrl+P: platform status\n"
+                  "{settings}: settings\n"
+                  "Ctrl+T: announce status\n"
+                  "Ctrl+Tab: switch tab\n"
+                  "Esc: close dialog\n"
+                  "In the device list:\n"
+                  "Arrow keys: navigate\n"
+                  "Enter or Space: execute action\n"
+                  "Ctrl+B: add or remove favorite\n"
+                  "1 to 9: jump to category\n"
+                  "Letters: next entry starting with that letter\n"
+                  "F1: help for the selected entry"),
+                getattr(self, '_settings_shortcut', None)),
+            # Translators: Title of the window with the keyboard shortcuts of
+            # the device menu.
+            _("Smart home devices - keyboard shortcuts"))
+
     def _show_context_help(self):
         """
         IMPROVEMENT 5: context-sensitive help (F1)
@@ -37,22 +73,11 @@ class _ContextHelpMixin:
         Same level of detail for Meross and Netatmo devices.
         """
         item = self.tree.GetSelection()
-        
+
         if not item.IsOk():
-            # General help
-            # Translators: General F1 help with all keyboard shortcuts of the
-            # dialog.
-            help_text = _(
-                "Smart home device control - keyboard shortcuts: arrow keys: "
-                "navigate, Enter or Space: execute action, F5: refresh, "
-                "Ctrl+F: search, Ctrl+B: add or remove favorite, Ctrl+H: show "
-                "history, Ctrl+T: announce status, Ctrl+Tab: switch tab, 1-9: "
-                "jump to category, letters: quick search, F1: context help, "
-                "ESC: close"
-            )
-            ui.message(help_text)
+            self._show_key_help()
             return
-        
+
         data = self.tree.GetItemData(item)
         
         if data is None:
@@ -204,18 +229,18 @@ class _ContextHelpMixin:
                 # device tree.
                 ui.message(_("Air quality rating of the purifier from "
                              "excellent to poor. Updates automatically."))
-            elif current_text.startswith("PM2.5:"):
+            elif current_text.startswith(pm_prefix('pm25')):
                 # Translators: F1 help for the "PM2.5:" line in the device
                 # tree.
                 ui.message(_("Particulate matter PM2.5: concentration of very "
                              "fine particles in micrograms per cubic meter."))
-            elif current_text.startswith("PM1.0:"):
+            elif current_text.startswith(pm_prefix('pm1')):
                 # Translators: F1 help for the "PM1.0:" line in the device
                 # tree.
                 ui.message(_("Particulate matter PM1.0: concentration of "
                              "ultra-fine particles in micrograms per cubic "
                              "meter."))
-            elif current_text.startswith("PM10:"):
+            elif current_text.startswith(pm_prefix('pm10')):
                 # Translators: F1 help for the "PM10:" line in the device tree.
                 ui.message(_("Particulate matter PM10: concentration of "
                              "coarse particles in micrograms per cubic meter."))
@@ -253,7 +278,7 @@ class _ContextHelpMixin:
                 # Translators: F1 help for the action line "light_luminance" in
                 # the device tree.
                 ui.message(_("Set brightness. Press Enter to open the input "
-                             "dialog. Value from 0 to 100 percent."))
+                             "dialog. Value from 1 to 100 percent."))
             elif action == 'light_temperature':
                 # Translators: F1 help for the action line "light_temperature"
                 # in the device tree.
@@ -479,7 +504,7 @@ class _ContextHelpMixin:
                 # fountain.
                 ui.message(_("Below this amount the fountain counts its water "
                              "as low and warns. Enter asks for the new value "
-                             "in millilitres, 650 to 3000 as in the app."))
+                             "in milliliters, 650 to 3000 as in the app."))
             elif action == 'petlibro_drinks':
                 # Translators: F1 help for the drinking line of a Petlibro
                 # fountain.
@@ -512,7 +537,7 @@ class _ContextHelpMixin:
             if getattr(channel, 'is_offline', False):
                 parts.append(_("Status: offline"))
             else:
-                parts.append(_("Status: {status}").format(status=_("On") if channel.is_on else _("Off")))
+                parts.append(_("Status: {status}").format(status=_("on") if channel.is_on else _("off")))
             if channel.has_power_meter:
                 power = channel.get_power()
                 if power is not None:
@@ -551,7 +576,7 @@ class _ContextHelpMixin:
             if getattr(device, 'is_offline', False):
                 parts.append(_("Status: offline"))
             else:
-                parts.append(_("Status: {status}").format(status=_("On") if device.is_on else _("Off")))
+                parts.append(_("Status: {status}").format(status=_("on") if device.is_on else _("off")))
                 hw = device.hot_water_percent
                 if hw is not None:
                     # Translators: One piece of the device help spoken with F1.
@@ -578,7 +603,7 @@ class _ContextHelpMixin:
             if hasattr(device, 'is_offline') and device.is_offline:
                 parts.append(_("Status: offline"))
             else:
-                parts.append(_("Status: {status}").format(status=_("On") if device.is_on else _("Off")))
+                parts.append(_("Status: {status}").format(status=_("on") if device.is_on else _("off")))
                 cls_name = type(device).__name__
                 if cls_name == 'VeSyncPurifier':
                     mode_label = VESYNC_PURIFIER_MODE_NAMES.get(device.mode, device.mode or '?')
@@ -597,7 +622,8 @@ class _ContextHelpMixin:
                         )
                         parts.append(_("Air quality: {value}").format(value=aq_text))
                     if device.air_quality_value is not None:
-                        parts.append(f"PM2.5: {device.air_quality_value} µg/m³")
+                        parts.append(pm_text('pm25', device.air_quality_value,
+                                             spoken=True))
                     if device.filter_life is not None:
                         # Translators: One piece of the device help spoken with
                         # F1. The pieces are joined with ". ", so no full stop
@@ -791,7 +817,7 @@ class _ContextHelpMixin:
                 # pieces are joined with ". ", so no full stop at the end.
                 parts.append(_("Expand channels for individual control"))
             else:
-                parts.append(_("Status: {status}").format(status=_("On") if device.is_on else _("Off")))
+                parts.append(_("Status: {status}").format(status=_("on") if device.is_on else _("off")))
                 if device.has_power_meter:
                     power = device.get_power()
                     if power is not None:

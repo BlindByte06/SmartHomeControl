@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Smart Home Control 26.12.1</title>
+<title>Smart Home Control 26.12.2</title>
 <style>
 body { font-family: Segoe UI, Arial, sans-serif; line-height: 1.6; max-width: 60em; margin: 1.5em auto; padding: 0 1em; }
 h1, h2, h3, h4, h5 { line-height: 1.25; }
@@ -22,7 +22,7 @@ hr { border: none; border-top: 1px solid #ddd; margin: 1.8em 0; }
 <li><a href="https://github.com/BlindByte06/SmartHomeControl">Website and source code</a></li>
 </ul>
 <p>Controls smart home devices directly from NVDA – through a simple menu.
-On/off, brightness, colour, heating, air purifiers, sensors and more, without
+On/off, brightness, color, heating, air purifiers, sensors and more, without
 the sometimes hard-to-use manufacturer apps.</p>
 <p>Signing in happens once, with the credentials of the manufacturer account
 – no additional server and no background setup required. The credentials are
@@ -55,24 +55,31 @@ stored encrypted, locally on the computer.</p>
   devices with their state in a reading window, line by line and readable on
   the braille display.</li>
 </ul>
-<p>The settings dialog is available through the "Settings" button (Alt+E) in
-the device menu. The device menu and the settings are also in the NVDA menu
+<p>The settings dialog is available through the "Settings" button (Ctrl+S)
+in the device menu. The device menu and the settings are also in the NVDA menu
 under Tools → Smart Home Control. Each of the two entries is followed, in
 brackets, by the gesture currently assigned to it.</p>
-<p>Inside the open device menu these keys work as well:</p>
+<p>Inside the open device menu these keys work as well. Ctrl + B and F1
+belong to the device list, all others work anywhere in the dialog; the
+buttons below the list name their key in brackets.</p>
 <ul>
 <li><strong>Ctrl + H</strong>: device history (see below)</li>
 <li><strong>Ctrl + P</strong>: platform status – what had a fault and which
   devices did not answer (see below)</li>
 <li><strong>Ctrl + T</strong>: repeat the status line</li>
 <li><strong>Ctrl + F</strong>: search for a device - it searches
-  platforms, categories, devices and the outlets of a power strip. The same
-  search again moves on to the next match.</li>
+  platforms, categories, devices and the outlets of a power strip. For a
+  device its name and model count, not its state. The same search again
+  moves on to the next match.</li>
 <li><strong>Ctrl + B</strong>: add the selected device or outlet to the
-favourites, or remove it</li>
-<li><strong>F1</strong>: help for the selected device, listing what it can
-do</li>
+favorites, or remove it</li>
+<li><strong>F1</strong>: in the device list, help for the selected device,
+listing what it can do; anywhere else in the dialog, a reading window with
+every key, one per line</li>
 <li><strong>F5</strong>: refresh the device list</li>
+<li><strong>Ctrl + S</strong>: open the settings. A translation may name
+another letter, the one that suits its word for "Settings" (German:
+Strg + E)</li>
 </ul>
 <p>All commands can be given custom shortcuts, and the defaults can be
 changed: <strong>NVDA menu → Preferences → Input gestures → category "Smart Home
@@ -85,7 +92,9 @@ and can be assigned there when needed:</p>
   preferably read directly from the meter inside the device – which keeps
   counting even while NVDA is not running. Only if a device does not
   support this query, background samples are used instead (then marked as
-  "estimated", since they only cover the time NVDA was running).</li>
+  "estimated", since they only cover the time NVDA was running).
+  <strong>Pressed twice</strong>, the values appear in a reading window, one
+  metering plug per line.</li>
 <li><strong>Connection diagnostics</strong> – announces the connection state
   per platform, plus network state and the remaining Netatmo token
   lifetime. During a fault it also says since when it has lasted and what is
@@ -156,10 +165,11 @@ favorite on, the digits are used up; those devices remain reachable through
 the device menu and move up as soon as a digit becomes free.</p>
 <hr />
 <h2 id="supported-platforms-and-devices">Supported platforms and devices</h2>
-<p>The add-on supports four smart home platforms. Each can be enabled
-individually; only the ones actually in use are needed.
-<strong>Cozytouch/Atlantic is experimental</strong> – only a single device
-model has been tested there so far.</p>
+<p>The add-on supports five smart home platforms: Meross, Netatmo, VeSync,
+Cozytouch/Atlantic and Petlibro. Each can be enabled individually; only the
+ones actually in use are needed.
+<strong>Cozytouch/Atlantic and Petlibro are experimental</strong> – only a few
+device models have been tested there so far.</p>
 <h3 id="meross">Meross</h3>
 <p>Sign in with the email address and password of the Meross account.
 External changes (e.g. switching through the Meross app, Alexa or the
@@ -178,7 +188,7 @@ physical button on the device) are announced as well.</p>
 <li><strong>MSL320</strong> (LED strip), <strong>MSL450</strong>, <strong>MSL610</strong></li>
 <li>Other MSL models are detected automatically and get the same functions
   as far as the respective model supports them: on/off, brightness, RGB
-  colour, colour temperature and white presets.</li>
+  color, color temperature and white presets.</li>
 </ul>
 <h4 id="aroma-diffusers">Aroma diffusers</h4>
 <ul>
@@ -333,7 +343,7 @@ water temperature for this model), heating mode, boost (including an
 experimentally adjustable boost duration), away mode with a
 plannable period, available hot water in percent, and display of today's
 programmed heating windows, whether the appliance is heating right now, and
-whether the off-peak tariff applies. The rated capacity (in litres) can be
+whether the off-peak tariff applies. The rated capacity (in liters) can be
 configured in the settings.</p>
 <p>"Currently heating" says only that the appliance heats, not with what: the
 cloud reports the same whether the heat pump or the electric heating element
@@ -365,7 +375,7 @@ can change it at any time. Other Petlibro feeders and fountains are shown with
 the same functions as far as they report the same values; other products
 (litter boxes, cameras) only show their status. The device entry carries the
 model number in brackets, e.g. "Air Smart Feeder (PLAF108)".</p>
-<p>Amounts are given in portions (feeder) and millilitres (fountain), whatever
+<p>Amounts are given in portions (feeder) and milliliters (fountain), whatever
 unit the Petlibro app is set to: the app converts for display only, and the
 add-on speaks in what the devices really report.</p>
 <h4 id="petlibro-feeder">Feeders</h4>
@@ -419,7 +429,7 @@ change interval, 14 days on the Air Smart Feeder:</p>
 question comes first, with Cancel preselected.</p>
 <h4 id="petlibro-fountain">Water fountains</h4>
 <ul>
-<li><strong>Status:</strong> water level in percent and millilitres, what was
+<li><strong>Status:</strong> water level in percent and milliliters, what was
   drunk today (and yesterday), battery and charging.</li>
 <li><strong>Single drinks:</strong> Enter on the drinking line opens a list
   of the day's drinks - time, amount and how long each lasted - for today
@@ -446,7 +456,7 @@ question comes first, with Cancel preselected.</p>
   firmware the line only shows the value. On the battery the confirmation
   can take a few minutes, as with every change there.</li>
 <li><strong>Water warning:</strong> the amount below which the fountain
-  counts its water as low, in millilitres (650 to 3000, as in the app).</li>
+  counts its water as low, in milliliters (650 to 3000, as in the app).</li>
 <li><strong>Filter and cleaning:</strong> the two reminders. Each is reset
   with Enter after the filter change or the cleaning - again with a question
   first.</li>
@@ -458,7 +468,7 @@ change at once but does not hear back from the fountain in time; the change
 arrives when the fountain wakes, after about two minutes. The add-on says that
 the change is on its way, watches for it and announces it once the fountain
 reports it (or, after ten minutes, that it did not arrive).</p>
-<p>A favourites digit announces the status of a Petlibro device but never
+<p>A favorites digit announces the status of a Petlibro device but never
 switches it - a digit pressed twice must not give a meal.</p>
 <hr />
 <h2 id="setup">Setup</h2>
@@ -506,8 +516,8 @@ the VeSync account.</p>
 <h3 id="set-up-cozytouch">Set up Cozytouch / Atlantic (experimental)</h3>
 <p>In the "Cozytouch" tab, enter the email address and password of the
 Cozytouch account (the same as in the Cozytouch app). Optional: the rated capacity of the hot water
-tank in litres, so the available hot water is additionally estimated in
-litres. The tab is labelled “experimental” in the settings dialog – see
+tank in liters, so the available hot water is additionally estimated in
+liters. The tab is labelled “experimental” in the settings dialog – see
 <a href="#maturity-and-notes">Maturity and notes</a>.</p>
 <h3 id="set-up-petlibro">Set up Petlibro (experimental)</h3>
 <p><strong>Important:</strong> Petlibro allows only one sign-in per account at
@@ -530,7 +540,7 @@ ever fall into other hands, a weak password is easily recovered from it.</p>
 <hr />
 <h2 id="netatmo-redirect-uri-and-port">Netatmo: redirect URI and port</h2>
 <h3 id="what-is-the-redirect-uri">What is the redirect URI?</h3>
-<p>During the browser sign-in, Netatmo sends the authorisation back to a
+<p>During the browser sign-in, Netatmo sends the authorization back to a
 previously registered address – the redirect URI. It follows from the port
 set in the "Netatmo" tab. By default it is <strong>exactly</strong>:</p>
 <p><code>http://localhost:8474/callback</code></p>
@@ -544,7 +554,7 @@ the one actually used. Even a difference in scheme (<code>http</code>), host
 leads to the error <code>redirect_uri mismatch</code>.</p>
 <h3 id="why-the-port">What is the port for, and why 8474?</h3>
 <p>During sign-in, the add-on briefly starts a small local web server on the
-user's own computer that receives the authorisation from Netatmo. The port (default
+user's own computer that receives the authorization from Netatmo. The port (default
 <strong>8474</strong>) determines the "channel" this local server listens on. It
 is only used locally and only for the moment of signing in; nothing is
 opened to the outside. 8474 was chosen as an inconspicuous, rarely used
@@ -557,7 +567,11 @@ tab to a free value – and register the newly shown redirect URI with
 <h2 id="usage">Usage</h2>
 <p>In the device menu the devices are grouped by platform and type in a tree
 view. Navigate with the arrow keys; switch or change values with Enter or
-Space. Frequently used devices can be marked as favourites (via "Add to
+Space. Even collapsed, each device row says what the device is doing - "on",
+"2 of 4 on", the temperature of a sensor or "no water". What can be changed
+is a single row with value and key, such as "Status: on - press Enter to
+toggle" or "Mode: Auto - press Enter to change". Frequently used devices can
+be marked as favorites (via "Add to
 favorites" on a device); they then also appear in the favorites tab. In the
 settings it can be chosen which tab (all devices or favorites) is shown
 first when the menu opens.</p>
@@ -621,7 +635,7 @@ The columns follow the content: a file of events carries no measurement
 columns, and a file of readings only the quantities that actually occur.</p>
 <p>Timestamps are written in ISO 8601 with the "T"
 (<code>2026-08-14T22:20:49</code>). That is not cosmetic: with a space instead,
-a spreadsheet recognises a date in it and reformats the cell, instead of
+a spreadsheet recognizes a date in it and reformats the cell, instead of
 leaving the timestamp standing as text. List and decimal separators follow the
 regional settings, so numbers arrive as numbers rather than being read as
 dates.</p>
@@ -716,7 +730,7 @@ temporarily fail when the manufacturers change their servers.</p>
   written, so other accounts on the same computer cannot read it.</li>
 <li>When the add-on is removed, it removes the credentials file with it;
   an update keeps it. The history, the readings, the energy samples and the
-  favourites stay as records of their own - in the add-ons folder as
+  favorites stay as records of their own - in the add-ons folder as
   <code>SmartHomeControl_*.json</code> - and can be deleted there by hand.</li>
 <li>Communication goes directly to the respective manufacturer clouds – no
   data is sent to third parties.</li>
@@ -764,8 +778,12 @@ temporarily fail when the manufacturers change their servers.</p>
   device menu keeps the last known values until it answers again.</li>
 <li><strong>Sensors of a hub are missing:</strong> while the hub does not
   answer, its sensors stay in the list with their last state, marked as
-  unreachable - their favourites keep working. Once the hub answers again they
+  unreachable - their favorites keep working. Once the hub answers again they
   come back on their own, without an NVDA restart.</li>
+<li><strong>Instead of a dialog, "NVDA is waiting for a window of another
+  program" is spoken:</strong> NVDA is stuck on a window of another program
+  and could not read the dialog, so it does not open. Restarting NVDA fixes
+  this.</li>
 </ul>
 <h2 id="platform-status">Platform status</h2>
 <p><strong>Ctrl + P</strong> in the device menu, or the button next to the

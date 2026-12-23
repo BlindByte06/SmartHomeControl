@@ -222,6 +222,16 @@ def main():
     missing = sorted(a for a in attrs if a not in assigned)
     check('every checkbox has an attribute the plugin sets', not missing,
           ', '.join(missing))
+    # Thirty-odd checkboxes do not fit into the 600 pixels of the dialog.
+    # On a plain panel the boxes from VeSync down lay below the visible
+    # part, and NVDA announced their checkboxes without the box's name.
+    ui_src = _source('settings_panel.py')
+    check('the notifications tab scrolls',
+          'self.tab_notifications = wx.ScrolledWindow(' in ui_src)
+    builder = ui_src[ui_src.index('    def _create_notifications_tab'):]
+    builder = builder[:builder.index('\n    def ', 10)]
+    check('and its scroll range follows the content',
+          'panel.FitInside()' in builder)
 
     print('== the coercion that stands underneath it ==')
     src = _source('settings_panel.py')

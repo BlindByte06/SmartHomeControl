@@ -12,6 +12,7 @@ import threading
 from logHandler import log
 
 from .errors import log_failure
+from .dialog_helpers import confirm, name_notebook, press_outer_mnemonic
 from .constants import NETATMO_REDIRECT_PORT
 from .platform_utils import PLATFORM_LABELS, PASSWORD_PLATFORMS
 
@@ -134,6 +135,13 @@ def _as_bool(value, default=False):
         return bool(default)
 
 
+def _password_field_label_text(field):
+    """"{field} (saved - leave empty to keep it)" - for a stored secret."""
+    # Translators: Label of a password field when a password is already
+    # stored. {field} = field name. NVDA reads it with the field.
+    return _("{field} (saved - leave empty to keep it)").format(field=field)
+
+
 class SmartHomeSettingsDialog(wx.Dialog):
     """Settings dialog with tabs for Meross, Netatmo and VeSync credentials.
 
@@ -187,9 +195,16 @@ class SmartHomeSettingsDialog(wx.Dialog):
         self._oauth_cancel = None
         self.Bind(wx.EVT_WINDOW_DESTROY, self._on_window_destroy)
         self._create_ui()
+        # Alt+S saves from inside a tab page too (see press_outer_mnemonic).
+        self.Bind(wx.EVT_CHAR_HOOK, self._on_char_hook)
         if focus_platform:
             self._focus_platform(focus_platform)
         self.CenterOnScreen()
+
+    def _on_char_hook(self, event):
+        if press_outer_mnemonic(event, self.notebook):
+            return
+        event.Skip()
 
     def _password_ctrl(self, platform):
         """The secret input field of a platform (None if there is none)."""
@@ -229,10 +244,21 @@ class SmartHomeSettingsDialog(wx.Dialog):
     def _password_field_name(field, has_saved):
         """Accessible name of a password field, noting the stored value."""
         if has_saved:
-            # Translators: Accessible name of a password field when a password
-            # is already stored. {field} = field name.
-            return _("{field} (saved - leave empty to keep it)").format(field=field)
+            return _password_field_label_text(field)
         return field
+
+    @staticmethod
+    def _password_label(label, has_saved):
+        """The visible label of a password field, noting the stored value.
+
+        NVDA names the field by this label, not by SetName - the note
+        "saved - leave empty to keep it" in the name was never heard, and an
+        empty field looked as if nothing were stored.
+        """
+        if not has_saved:
+            return label
+        base = label[:-1] if label.endswith(":") else label
+        return _password_field_label_text(base) + ":"
 
     @staticmethod
     def _effective_secret(ctrl, stored):
@@ -328,10 +354,19 @@ class SmartHomeSettingsDialog(wx.Dialog):
         self.notebook.AddPage(self.tab_petlibro, _("&Petlibro (experimental)"))
 
         # ---- Tab 7: Notifications ----
-        self.tab_notifications = wx.Panel(self.notebook)
+        # A page that scrolls. With every platform on it holds six boxes and
+        # some thirty checkboxes, far more than the 600 pixels of the dialog:
+        # from VeSync down the boxes lay below the visible part of the page,
+        # out of reach of the mouse, and NVDA announced their checkboxes
+        # without the name of the box. wx scrolls the focused control into
+        # view by itself.
+        self.tab_notifications = wx.ScrolledWindow(
+            self.notebook, style=wx.VSCROLL | wx.TAB_TRAVERSAL)
+        self.tab_notifications.SetScrollRate(0, 20)
         self._create_notifications_tab(self.tab_notifications)
         # Translators: Tab name "Notifications".
         self.notebook.AddPage(self.tab_notifications, _("Notificat&ions"))
+        name_notebook(self.notebook)
 
         mainSizer.Add(self.notebook, 1, wx.EXPAND | wx.ALL, 5)
 
@@ -484,15 +519,15 @@ class SmartHomeSettingsDialog(wx.Dialog):
         favSizer = wx.BoxSizer(wx.HORIZONTAL)
         # Translators: Label of the input field for how long a favorites
         # layer digit may still be pressed a second time to switch.
-        favLabel = wx.StaticText(panel, label=_("&Favorites layer: switching "
-                                                "press valid for (seconds):"))
+        favLabel = wx.StaticText(panel, label=_("&Favorites layer: second press "
+                                                "switches within (seconds):"))
         self.favSwitchWindowCtrl = wx.TextCtrl(
             panel, value=str(getattr(self.plugin, 'fav_layer_switch_window',
                                      FAV_LAYER_SWITCH_WINDOW_DEFAULT)))
         # Translators: Accessible name of the favorites switch window field in
         # the General tab of the settings.
-        self.favSwitchWindowCtrl.SetName(_("Favorites layer switching window "
-                                           "in seconds"))
+        self.favSwitchWindowCtrl.SetName(_("Favorites layer: second press "
+                                           "switches within seconds"))
         # Translators: Tooltip for the favorites layer switching window.
         self.favSwitchWindowCtrl.SetToolTip(_(
             "In the favorites layer a digit announces the status, and the "
@@ -511,7 +546,7 @@ class SmartHomeSettingsDialog(wx.Dialog):
         # Note
         # Translators: Hint text in the General tab.
         self._add_help_text(panel, sizer, _(
-            "Note: Meross, Netatmo, VeSync, Cozytouch and Petlibro can be "
+            "Meross, Netatmo, VeSync, Cozytouch and Petlibro can be "
             "used individually or in combination.\nDisabled platforms are "
             "skipped during login.\nNew credentials in a tab switch that "
             "platform on when saving, and so does a successful connection "
@@ -656,7 +691,8 @@ class SmartHomeSettingsDialog(wx.Dialog):
 
         # Password
         # Translators: Label of the password input field (Meross).
-        passwordLabel = wx.StaticText(panel, label=_("Pass&word:"))
+        passwordLabel = wx.StaticText(panel, label=self._password_label(
+            _("Pass&word:"), bool(self.plugin.password)))
         self.merossPasswordCtrl = wx.TextCtrl(
             panel, value="", style=wx.TE_PASSWORD)
         self.merossPasswordCtrl.SetName(self._password_field_name(
@@ -716,7 +752,9 @@ class SmartHomeSettingsDialog(wx.Dialog):
         formSizer.Add(self.netatmoIdCtrl, flag=wx.EXPAND)
 
         # Translators: Label of the client secret field for Netatmo OAuth2.
-        secretLabel = wx.StaticText(panel, label=_("Client s&ecret:"))
+        secretLabel = wx.StaticText(panel, label=self._password_label(
+            _("Client s&ecret:"),
+            bool(getattr(self.plugin, 'netatmo_client_secret', ''))))
         self.netatmoSecretCtrl = wx.TextCtrl(
             panel, value="", style=wx.TE_PASSWORD)
         self.netatmoSecretCtrl.SetName(self._password_field_name(
@@ -809,7 +847,9 @@ class SmartHomeSettingsDialog(wx.Dialog):
         formSizer.Add(self.vesyncEmailCtrl, flag=wx.EXPAND)
 
         # Translators: Label of the password field for VeSync.
-        passwordLabel = wx.StaticText(panel, label=_("VeSync pass&word:"))
+        passwordLabel = wx.StaticText(panel, label=self._password_label(
+            _("VeSync pass&word:"),
+            bool(getattr(self.plugin, 'vesync_password', ''))))
         self.vesyncPasswordCtrl = wx.TextCtrl(
             panel, value="", style=wx.TE_PASSWORD)
         self.vesyncPasswordCtrl.SetName(self._password_field_name(
@@ -905,7 +945,9 @@ class SmartHomeSettingsDialog(wx.Dialog):
         formSizer.Add(self.cozytouchEmailCtrl, flag=wx.EXPAND)
 
         # Translators: Label of the password field for Cozytouch.
-        passwordLabel = wx.StaticText(panel, label=_("Cozytouch pass&word:"))
+        passwordLabel = wx.StaticText(panel, label=self._password_label(
+            _("Cozytouch pass&word:"),
+            bool(getattr(self.plugin, 'cozytouch_password', ''))))
         self.cozytouchPasswordCtrl = wx.TextCtrl(
             panel, value="", style=wx.TE_PASSWORD)
         self.cozytouchPasswordCtrl.SetName(self._password_field_name(
@@ -985,7 +1027,9 @@ class SmartHomeSettingsDialog(wx.Dialog):
         formSizer.Add(self.petlibroEmailCtrl, flag=wx.EXPAND)
 
         # Translators: Label of the password field for Petlibro.
-        passwordLabel = wx.StaticText(panel, label=_("Petlibro pass&word:"))
+        passwordLabel = wx.StaticText(panel, label=self._password_label(
+            _("Petlibro pass&word:"),
+            bool(getattr(self.plugin, 'petlibro_password', ''))))
         self.petlibroPasswordCtrl = wx.TextCtrl(
             panel, value="", style=wx.TE_PASSWORD)
         self.petlibroPasswordCtrl.SetName(self._password_field_name(
@@ -1288,6 +1332,8 @@ class SmartHomeSettingsDialog(wx.Dialog):
         )
 
         panel.SetSizer(sizer)
+        # The scroll range follows the content (see _create_ui).
+        panel.FitInside()
 
     # =========================================================================
     # =
@@ -1336,8 +1382,9 @@ class SmartHomeSettingsDialog(wx.Dialog):
                 self._safe_call_after(
                     self._set_status,
                     # Translators: Success message of the Meross connection
-                    # test. {count}=count.
-                    _("Meross: connected – {count} device(s)").format(count=len(devices)),
+                    # test. {devices} = number of devices, e.g. "3 devices".
+                    _("Meross: connected – {devices}").format(
+                        devices=_device_count(len(devices))),
                     error=False,
                 )
                 self._safe_call_after(self._auto_enable_platform, self.chkMeross, "Meross")
@@ -1388,30 +1435,25 @@ class SmartHomeSettingsDialog(wx.Dialog):
             ui.message(_("Please enter client ID and secret"))
             return
 
-        # Confirmation dialog before redirecting to the browser
-        confirm = wx.MessageDialog(
+        # Confirmation dialog before redirecting to the browser. Escape
+        # cancels - protects against accidentally opening the browser.
+        # Continue stays preselected: the button that led here was pressed
+        # on purpose.
+        confirmed = confirm(
             self,
             # Translators: Confirmation dialog before the OAuth2 browser flow.
             _("The Netatmo sign-in now opens in the browser.\n\nSign in there "
-              "and authorise the app.\nAfter authorisation the redirect "
+              "and authorize the app.\nAfter authorization the redirect "
               "happens automatically.\n\nContinue?"),
             # Translators: Title of the OAuth2 confirmation dialog.
             _("Netatmo authorization"),
-            wx.YES_NO | wx.ICON_INFORMATION,
-        )
-        # Translators: "Continue" button in the OAuth2 confirmation dialog.
-        # Translators: "Cancel" button in the OAuth2 confirmation dialog.
-        confirm.SetYesNoLabels(_("C&ontinue"), _("&Cancel"))
-        # ESC confirms "Cancel" - protects against accidentally opening the
-        # browser.
-        try:
-            confirm.SetEscapeId(wx.ID_NO)
-        except Exception as e:
-            log.debug(f"Ignored error in on_connect_netatmo: {e}")
-        result = confirm.ShowModal()
-        confirm.Destroy()
+            # Translators: "Continue" button in the OAuth2 confirmation dialog.
+            _("C&ontinue"),
+            # Translators: "Cancel" button in the OAuth2 confirmation dialog.
+            _("&Cancel"),
+            icon=wx.ICON_INFORMATION, cancel_default=False)
 
-        if result != wx.ID_YES:
+        if not confirmed:
             # Translators: Announcement when the user cancels the OAuth2 flow.
             ui.message(_("Netatmo connection cancelled"))
             return
@@ -1580,15 +1622,19 @@ class SmartHomeSettingsDialog(wx.Dialog):
                 self._safe_call_after(
                     self._set_status,
                     # Translators: Spoken message during the connection test in
-                    # the settings.
-                    _("Netatmo: {count} device(s) found").format(count=len(devices)),
+                    # the settings. {devices} = number of devices, e.g. "3
+                    # devices".
+                    _("Netatmo: {devices} found").format(
+                        devices=_device_count(len(devices))),
                     error=False)
                 self._safe_call_after(self._auto_enable_platform, self.chkNetatmo, "Netatmo")
                 self._safe_call_after(
                     ui.message,
                     # Translators: Spoken message during the connection test in
-                    # the settings.
-                    _("Netatmo: {count} device(s)").format(count=len(devices)))
+                    # the settings. {devices} = number of devices, e.g. "3
+                    # devices".
+                    _("Netatmo: {devices}").format(
+                        devices=_device_count(len(devices))))
 
             except Exception as e:
                 log_failure("Netatmo test failed", e)
@@ -1686,17 +1732,19 @@ class SmartHomeSettingsDialog(wx.Dialog):
                 if unsupported:
                     # Translators: Result of the connection test when the
                     # account holds devices the add-on does not support.
-                    # {supported}/{total} = number of devices, {types} =
+                    # {supported} = number of supported devices, {devices} =
+                    # all devices of the account, e.g. "3 devices", {types} =
                     # model designations, comma separated.
-                    message = _("VeSync: connected – {supported} of {total} "
-                                "device(s) supported. Not shown: {types}").format(
-                        supported=supported, total=total,
+                    message = _("VeSync: connected – {supported} of {devices} "
+                                "supported. Not shown: {types}").format(
+                        supported=supported, devices=_device_count(total),
                         types=", ".join(unsupported))
                 else:
                     # Translators: Spoken message during the connection test in
-                    # the settings.
-                    message = _("VeSync: connected – {count} device(s)").format(
-                        count=len(devices))
+                    # the settings. {devices} = number of devices, e.g. "3
+                    # devices".
+                    message = _("VeSync: connected – {devices}").format(
+                        devices=_device_count(len(devices)))
                 # _set_status speaks the text itself; a second ui.message
                 # said the same thing again right afterwards.
                 self._safe_call_after(self._set_status, message, error=False)
@@ -1766,8 +1814,10 @@ class SmartHomeSettingsDialog(wx.Dialog):
                 self._safe_call_after(
                     self._set_status,
                     # Translators: Spoken message during the connection test in
-                    # the settings.
-                    _("Cozytouch: connected – {count} device(s)").format(count=len(devices)),
+                    # the settings. {devices} = number of devices, e.g. "3
+                    # devices".
+                    _("Cozytouch: connected – {devices}").format(
+                        devices=_device_count(len(devices))),
                     error=False,
                 )
                 self._safe_call_after(self._auto_enable_platform, self.chkCozytouch, "Cozytouch")
@@ -1825,8 +1875,9 @@ class SmartHomeSettingsDialog(wx.Dialog):
                 self._safe_call_after(
                     self._set_status,
                     # Translators: Success message of the Petlibro connection
-                    # test. {count} = number of devices.
-                    _("Petlibro: connected – {count} device(s)").format(count=len(devices)),
+                    # test. {devices} = number of devices, e.g. "3 devices".
+                    _("Petlibro: connected – {devices}").format(
+                        devices=_device_count(len(devices))),
                     error=False,
                 )
                 self._safe_call_after(self._auto_enable_platform, self.chkPetlibro, "Petlibro")
@@ -2432,6 +2483,21 @@ class SmartHomeSettingsDialog(wx.Dialog):
             pass
 
 
+def _device_count(count):
+    """ "1 device" or "3 devices" - for the connection tests.
+
+    "{count} device(s)" became "Gerät(e)" in German, and a reader says the
+    brackets.
+    """
+    if count == 1:
+        # Translators: Number of devices a connection test found, exactly
+        # one. Put into "Meross: connected – {devices}" and similar.
+        return _("1 device")
+    # Translators: Number of devices a connection test found. {count} =
+    # number. Put into "Meross: connected – {devices}" and similar.
+    return _("{count} devices").format(count=count)
+
+
 def offer_credential_reentry(parent, plugin, platform, error, on_saved=None):
     """Offers to enter the credentials of a platform again right away.
 
@@ -2460,7 +2526,7 @@ def offer_credential_reentry(parent, plugin, platform, error, on_saved=None):
         # Two-factor sign-in: typing the password again cannot help, and the
         # message already said why.
         return
-    ask = wx.MessageDialog(
+    again = confirm(
         parent,
         # Translators: Question after a failed login. {platform} = brand name.
         _("The {platform} login was refused.\n\nEnter the credentials "
@@ -2468,18 +2534,13 @@ def offer_credential_reentry(parent, plugin, platform, error, on_saved=None):
         # Translators: Title of the dialog after a failed login. {platform} =
         # brand name.
         _("{platform} login failed").format(platform=label),
-        wx.YES_NO | wx.ICON_EXCLAMATION,
-    )
-    # Translators: Button that opens the settings for another attempt.
-    # Translators: Button that dismisses the failed login without a new attempt.
-    ask.SetYesNoLabels(_("&Enter again"), _("&Later"))
-    try:
-        ask.SetEscapeId(wx.ID_NO)
-    except Exception as e:
-        log.debug(f"Ignored error in offer_credential_reentry: {e}")
-    answer = ask.ShowModal()
-    ask.Destroy()
-    if answer != wx.ID_YES:
+        # Translators: Button that opens the settings for another attempt.
+        _("&Enter again"),
+        # Translators: Button that dismisses the failed login without a new
+        # attempt.
+        _("&Later"),
+        icon=wx.ICON_EXCLAMATION, cancel_default=False)
+    if not again:
         return
 
     dlg = SmartHomeSettingsDialog(parent, plugin, focus_platform=platform)

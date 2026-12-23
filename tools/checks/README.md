@@ -1,6 +1,6 @@
 # Checks
 
-Nineteen scripts that verify invariants which are easy to break and expensive
+Twenty scripts that verify invariants which are easy to break and expensive
 to notice late. They need no NVDA and no cloud account: most of them read the
 shipped source with `ast` and check properties of it, while `fryertest.py` and
 `sensortest.py` import a module with the two NVDA-only modules stubbed, and
@@ -27,6 +27,7 @@ python tools/checks/petlibrotest.py
 python tools/checks/logintest.py
 python tools/checks/merosslibtest.py
 python tools/checks/acceleratortest.py
+python tools/checks/pumptest.py
 ```
 
 Each prints one line per check and ends with `GESAMT: ALLE TESTS OK` or a
@@ -69,7 +70,10 @@ attribute the plugin actually sets, and that the coercion underneath it reads
 the text "False" as False rather than as a non-empty string. And that a value
 written to the base configuration marks the profiles it was taken out of as
 changed: NVDA writes only those, so the removal used to last until the next
-restart, after which the profile's old value overrode the base again.
+restart, after which the profile's old value overrode the base again. And
+that the notifications tab scrolls: its thirty-odd checkboxes do not fit into
+the dialog, and the boxes below the visible part were announced without
+their names.
 
 **lighttest.py** - what the add-on believes about a lamp's white/colour mode.
 A mode set from here is cached and consulted before the lamp's own capacity
@@ -78,14 +82,17 @@ so a mode remembered from an earlier action outranked the device for good and
 a white set at the lamp or in the Meross app never became visible - an MSL450
 switched on in white mode was announced as being in colour mode. These checks
 hold the cache to its window and assert that the lamp is still consulted at
-all.
+all. Past the window the lamp's capacity decides, and meross_iot never stores
+it: a lamp in warm white (temperature 0) was shown in colour mode with its
+last colour after every NVDA start (live test of 2026-12-18). The checks feed
+the patched handlers the digest that lamp really sent and expect white.
 
 **treetest.py** - the device tree, against three faults that stood under
 "known" for a whole pre-release. That an entry keeps an identity a rebuild
-cannot change (`unique_id` plus channel and action, not the label - it carries
-the values and the counts), so the selection can be put back where it stood
-instead of on the first entry, falling back to the device when the line itself
-is gone. That the structure signature reacts to what the tree is built from -
+cannot change (`unique_id` plus channel and the row's key or action, not the
+label - it carries the values and the counts), so the selection can be put
+back where it stood instead of on the first entry, falling back to the device
+when the line itself is gone. That the structure signature reacts to what the tree is built from -
 a device added, removed, renamed, gone offline, another filter - and to
 nothing else, because that is what decides whether a refresh rebuilds at all:
 a rebuild reports a selection twice and NVDA reads the entry two and three
@@ -97,6 +104,24 @@ relay shows what it can tell itself - the heating of the thermostat it
 bridges, Wi-Fi, radio, firmware - instead of the room's target temperature it
 showed as its own, through the full and the light poll alike; its signal
 values were read under the weather station's field names and never arrived.
+And that the live update of a Cozytouch device keeps the focus on its row:
+when "Currently heating" came in above it, the focus slid from "Boost: On"
+onto "Operating mode", one Enter away from the wrong setting. Every Cozytouch
+and Petlibro row carries a key, and the rebuild VeSync, Cozytouch and
+Petlibro share finds the row by it, or the nearest one above when it is gone.
+And that F5 in the favorites tab brings back the selection and the open
+groups and devices - after the rebuild the focus stood on a deleted entry
+NVDA read as nothing - and that a device switched there keeps its slot
+number ("8: ..."), taken from the favorites rather than from the old text.
+A refresh that leaves the favorites where they are only rewrites their
+texts: the rebuild made NVDA read the selected entry twice, first from a
+half-built tree with the wrong level. Since 2026-12-18 also, all three from a
+live test: that a new brightness, light color or color keeps the focus on the
+lamp's row, as switching does - the lamp was rebuilt and NVDA read it four
+times; that the search selects an outlet of a collapsed power strip - opening
+the strip rebuilt its rows, and the search selected the deleted entry and
+said nothing; and that the live update brings the favorites tab along, which
+only F5 did before.
 
 **credentialstest.py** - the credential store. NVDA writes its complete
 configuration into the log at startup, so anything in `nvda.ini` travels with
@@ -235,7 +260,12 @@ not).
 **acceleratortest.py** - that no "&" letter stands twice in one dialog, in
 the English source and in every catalogue under `locale/`. Given to two
 controls, Alt+letter only moves the focus between them: Alt+S in the
-settings did not save.
+settings did not save. Also that every question can be left with Escape: a
+native Windows box with Yes and No but no Cancel button ignores Escape, which
+is why questions go through `confirm()` in `dialog_helpers.py` with OK and
+Cancel under their own labels. And that Alt+letter reaches the buttons around
+a notebook from inside a tab page: in the device tree Alt+E (settings) did
+nothing, because Windows looked for the letter only on the page.
 
 **petlibrotest.py** - the Petlibro feeder and water fountain, the first
 devices here whose commands reach an animal. Replays the status of a real
@@ -322,6 +352,16 @@ server on 127.0.0.1 has to receive the DISCONNECT, and the paho thread has to
 be gone. The cleanup used to await `manager.async_close()`, which meross_iot
 does not have, and every logout - NVDA+Ctrl+F3 included - left its
 connection open until NVDA ended.
+
+**pumptest.py** - that no dialog starts inside NVDA's pump cycle, where it
+would open, take the keyboard and stay mute. On 2026-12-19 and 2026-12-23
+NVDA 2026.3.2 waited for minutes for the inner window of an Edge web view
+(`WxWebView.event_gainFocus` has no time limit), and `wx.CallAfter` ran in
+the middle of that wait: every NVDA+Shift+H opened a silent device menu. The
+script rebuilds the event queue, the pump and that wait, shows that a plain
+`wx.CallAfter` hangs in it, and checks that `pump_guard.py` ends the wait and
+opens the dialog once and readable - or says why it does not. It also looks
+for modal dialogs that are opened with `wx.CallAfter` alone.
 
 ## Why these and not a test framework
 

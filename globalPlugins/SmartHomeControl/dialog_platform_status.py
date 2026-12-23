@@ -110,12 +110,16 @@ class PlatformStatusDialog(wx.Dialog):
         view_sizer.Add(self.view_choice, 0, wx.ALIGN_CENTER_VERTICAL)
         main_sizer.Add(view_sizer, 0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
 
+        # NVDA names the list by the text right before it - with SetName
+        # alone it said just "list". _build_columns sets the words.
+        self.list_label = wx.StaticText(self, label="")
+        main_sizer.Add(self.list_label, 0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
         self.list_ctrl = wx.ListCtrl(
             self,
             style=wx.LC_REPORT | wx.LC_SINGLE_SEL | wx.LC_HRULES | wx.LC_VRULES,
         )
         self._build_columns()
-        main_sizer.Add(self.list_ctrl, 1, wx.EXPAND | wx.ALL, 8)
+        main_sizer.Add(self.list_ctrl, 1, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
 
         self.status_text = wx.StaticText(self, label="")
         # Translators: Accessible name of the status line.
@@ -123,8 +127,9 @@ class PlatformStatusDialog(wx.Dialog):
         main_sizer.Add(self.status_text, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
 
         btn_sizer = wx.BoxSizer(wx.HORIZONTAL)
-        # Translators: Button that reloads the platform status list.
-        refresh_btn = wx.Button(self, label=_("&Refresh (F5)"))
+        # Translators: Button that reloads the platform status list. F5 is
+        # its key, so it has no "&" - the same text as in the device menu.
+        refresh_btn = wx.Button(self, label=_("Refresh (F5)"))
         refresh_btn.Bind(wx.EVT_BUTTON, lambda e: self._fill(speak=True))
         btn_sizer.Add(refresh_btn, 0, wx.RIGHT, 8)
         # Translators: Button for closing the dialog.
@@ -153,12 +158,14 @@ class PlatformStatusDialog(wx.Dialog):
             # The same words as the entry in the view selector: whoever tabs
             # into the list hears which of the two they are standing in.
             self.list_ctrl.SetName(_("Devices that did not answer"))
+            self.list_label.SetLabel(_("Devices that did not answer"))
             # Translators: Column headers of the device view in the platform
             # status.
             columns = [(_("Device"), 220), (_("Platform"), 100),
                        (_("State"), 220), (_("Last answer"), 130)]
         else:
             self.list_ctrl.SetName(_("Events"))
+            self.list_label.SetLabel(_("Events"))
             # Translators: Column headers of the event view in the platform
             # status.
             columns = [(_("Time"), 90), (_("Platform"), 100),
@@ -173,8 +180,12 @@ class PlatformStatusDialog(wx.Dialog):
         return [key for key in PLATFORM_KEYS
                 if getattr(self.plugin, f"use_{key}", False)]
 
-    def _fill(self, speak=True):
-        """Fills the list from the record and updates the status line."""
+    def _fill(self, speak=True, later=False):
+        """Fills the list from the record and updates the status line.
+
+        ``later``: say the status line after the reader has said the chosen
+        view - on a view change it was not said at all.
+        """
         self.list_ctrl.DeleteAllItems()
         self._row_data = []
         if self.health is None:
@@ -185,25 +196,57 @@ class PlatformStatusDialog(wx.Dialog):
             self._set_status("")
             return
 
+        # Singular and plural as two texts: "(s)" became "Gerät(e)" in
+        # German, and a reader says the brackets.
         if self._current_view() == VIEW_DEVICES:
             count = self._fill_devices()
-            # Translators: Status line of the device view. {count} = number of
-            # devices that missed at least one poll.
-            summary = _("{count} device(s) missed a poll").format(count=count)
+            if count == 1:
+                # Translators: Status line of the device view when exactly
+                # one device missed at least one poll.
+                summary = _("1 device missed a poll")
+            else:
+                # Translators: Status line of the device view. {count} =
+                # number of devices that missed at least one poll.
+                summary = _("{count} devices missed a poll").format(count=count)
         else:
             count = self._fill_events()
-            # Translators: Status line of the event view. {count} = number of
-            # recorded changes.
-            summary = _("{count} change(s) since signing in").format(count=count)
+            if count == 1:
+                # Translators: Status line of the event view with exactly one
+                # recorded change.
+                summary = _("1 change since signing in")
+            else:
+                # Translators: Status line of the event view. {count} =
+                # number of recorded changes.
+                summary = _("{count} changes since signing in").format(
+                    count=count)
 
         state = platform_health.summary_text(
             self.health, self._active_platforms(), PLATFORM_LABELS)
         if not state:
             # Translators: Status line when every enabled platform answers.
             state = _("All platforms answering")
-        text = f"{state} | {summary}"
+        # "; " - a reader pauses there; "|" was read out as a character.
+        text = f"{state}; {summary}"
         self._set_status(text)
-        if speak:
+        # Without a selected row NVDA said only "list" and nothing until an
+        # arrow key.
+        if self.list_ctrl.GetItemCount():
+            self.list_ctrl.Select(0)
+            self.list_ctrl.Focus(0)
+        timer = getattr(self, '_say_timer', None)
+        if timer is not None:
+            timer.Stop()
+            self._say_timer = None
+        if later:
+            # After NVDA's own "Devices that did not answer"; only the last
+            # of several quick arrow keys.
+            self._say_timer = wx.CallLater(700, self._say_now, text)
+        elif speak:
+            ui.message(text)
+
+    def _say_now(self, text):
+        self._say_timer = None
+        if self:  # not closed in the meantime
             ui.message(text)
 
     def _fill_events(self):
@@ -221,8 +264,9 @@ class PlatformStatusDialog(wx.Dialog):
             self.list_ctrl.SetItem(
                 index, 1, PLATFORM_LABELS.get(event['platform'],
                                               event['platform']))
+            # Without the platform: it has the column before this one.
             self.list_ctrl.SetItem(
-                index, 2, platform_health.event_text(event, PLATFORM_LABELS))
+                index, 2, platform_health.event_state_text(event))
             self._row_data.append(('event', event))
         return len(events)
 
@@ -270,7 +314,7 @@ class PlatformStatusDialog(wx.Dialog):
         the list instead of to the next view.
         """
         self._build_columns()
-        self._fill(speak=False)
+        self._fill(later=True)
 
     def _on_item_activated(self, event):
         index = event.GetIndex()
@@ -295,7 +339,7 @@ class PlatformStatusDialog(wx.Dialog):
             _("Platform: {value}").format(value=label),
             _("Time: {value}").format(value=_stamp(event['time'])),
             _("Event: {value}").format(
-                value=platform_health.event_text(event, PLATFORM_LABELS)),
+                value=platform_health.event_state_text(event)),
         ]
         parts = platform_health.part_names(event.get('parts'))
         if parts:

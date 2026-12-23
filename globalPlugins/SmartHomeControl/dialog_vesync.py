@@ -24,9 +24,9 @@ from .constants import (
     BEEP_ACTION,
 )
 from .history import get_history
-from .formatting import fmt_decimal
+from .formatting import fmt_decimal, pm_text
 from .favorites import get_favorites
-from .dialog_helpers import _beep, _vesync_purifier_level_label
+from .dialog_helpers import _beep, _vesync_purifier_level_label, confirm
 
 log = _nvda_log
 
@@ -285,34 +285,32 @@ class _VeSyncDialogMixin:
         the reset cannot be undone and only makes sense when the filter was
         physically replaced.
         """
-        # Step 1: explanation & confirmation
-        confirm = wx.MessageDialog(
-            self,
-            # Translators: First safety prompt before the filter reset. {name}
-            # = device name.
-            _("Reset the filter life of {name} to 100%?\n\nThis only makes "
-              "sense if the HEPA filter has actually just been replaced with "
-              "a new one. Resetting without a filter change means the device "
-              "no longer shows a filter reminder.").format(name=device.name),
-            # Translators: Title of the filter reset dialog.
-            _("Reset filter life"),
-            wx.YES_NO | wx.NO_DEFAULT | wx.ICON_QUESTION,
-        )
-        # Translators: Button labels of the first safety prompt.
-        confirm.SetYesNoLabels(_("&Next"), _("&Cancel"))
         previous_suppress = getattr(self, '_suppress_live_updates', False)
         self._suppress_live_updates = True
         try:
-            try:
-                result = confirm.ShowModal()
-            finally:
-                confirm.Destroy()
-            if result != wx.ID_YES:
+            # Step 1: explanation & confirmation
+            confirmed = confirm(
+                self,
+                # Translators: First safety prompt before the filter reset.
+                # {name} = device name.
+                _("Reset the filter life of {name} to 100%?\n\nThis only "
+                  "makes sense if the HEPA filter has actually just been "
+                  "replaced with a new one. Resetting without a filter change "
+                  "means the device no longer shows a filter "
+                  "reminder.").format(name=device.name),
+                # Translators: Title of the filter reset dialog.
+                _("Reset filter life"),
+                # Translators: Button of the first safety prompt before the
+                # filter reset that leads to the second one.
+                _("&Next"),
+                # Translators: Button that cancels a safety prompt.
+                _("&Cancel"))
+            if not confirmed:
                 # Translators: Message when the user cancels an action.
                 ui.message(_("Cancelled"))
                 return
             # Step 2: final safety prompt
-            final_confirm = wx.MessageDialog(
+            confirmed = confirm(
                 self,
                 # Translators: Second safety prompt before the filter reset.
                 # {name} = device name.
@@ -320,15 +318,13 @@ class _VeSyncDialogMixin:
                   "cannot be undone.").format(name=device.name),
                 # Translators: Title of the second safety prompt.
                 _("Confirmation"),
-                wx.YES_NO | wx.NO_DEFAULT | wx.ICON_WARNING,
-            )
-            # Translators: Button labels of the second safety prompt.
-            final_confirm.SetYesNoLabels(_("&Yes, reset"), _("&Cancel"))
-            try:
-                result2 = final_confirm.ShowModal()
-            finally:
-                final_confirm.Destroy()
-            if result2 != wx.ID_YES:
+                # Translators: Button of the second safety prompt that resets
+                # the filter life.
+                _("&Yes, reset"),
+                # Translators: Button that cancels a safety prompt.
+                _("&Cancel"),
+                icon=wx.ICON_WARNING)
+            if not confirmed:
                 # Translators: Message when the user cancels an action.
                 ui.message(_("Cancelled"))
                 return
@@ -508,31 +504,38 @@ class _VeSyncDialogMixin:
         # Translators: Title of the dialog that starts a cooking programme.
         title = _("Start programme")
 
-        style = wx.ICON_QUESTION | wx.NO_DEFAULT
-        style |= wx.YES_NO | wx.CANCEL if offer_change else wx.YES_NO
-        confirm = wx.MessageDialog(self, message, title, style)
-        if offer_change:
-            # Translators: Button labels of the prompt before starting a
-            # cooking programme, when the settings can still be changed.
-            confirm.SetYesNoCancelLabels(_("&Yes, start"), _("C&hange..."),
-                                         _("&Cancel"))
-        else:
-            # Translators: Button labels of the prompt before starting a
-            # cooking programme.
-            confirm.SetYesNoLabels(_("&Yes, start"), _("&Cancel"))
-
         previous = getattr(self, '_suppress_live_updates', False)
         self._suppress_live_updates = True
         try:
+            if not offer_change:
+                # Two answers: OK and Cancel, so that Escape cancels (see
+                # confirm()).
+                started = confirm(
+                    self, message, title,
+                    # Translators: Button of the prompt before starting a
+                    # cooking programme.
+                    _("&Yes, start"),
+                    # Translators: Button that cancels a safety prompt.
+                    _("&Cancel"))
+                return 'start' if started else 'cancel'
+            # Three answers keep Yes/No/Cancel: with a Cancel button among
+            # them, Escape already cancels.
+            dlg = wx.MessageDialog(
+                self, message, title,
+                wx.YES_NO | wx.CANCEL | wx.NO_DEFAULT | wx.ICON_QUESTION)
+            # Translators: Button labels of the prompt before starting a
+            # cooking programme, when the settings can still be changed.
+            dlg.SetYesNoCancelLabels(_("&Yes, start"), _("C&hange..."),
+                                     _("&Cancel"))
             try:
-                result = confirm.ShowModal()
+                result = dlg.ShowModal()
             finally:
-                confirm.Destroy()
+                dlg.Destroy()
         finally:
             self._suppress_live_updates = previous
         if result == wx.ID_YES:
             return 'start'
-        if offer_change and result == wx.ID_NO:
+        if result == wx.ID_NO:
             return 'change'
         return 'cancel'
 
@@ -621,26 +624,22 @@ class _VeSyncDialogMixin:
     def _send_cook_adjustment(self, device, item, question,
                               temperature=None, seconds=None):
         """Confirms and sends one setTimeOrTemp change."""
-        confirm = wx.MessageDialog(
-            self, question,
-            # Translators: Title of the dialog that changes the time or
-            # temperature of a running cooking programme.
-            _("Change programme"),
-            wx.YES_NO | wx.NO_DEFAULT | wx.ICON_QUESTION,
-        )
-        # Translators: Button labels of the prompt before the time or
-        # temperature of a running programme is changed.
-        confirm.SetYesNoLabels(_("&Yes, change"), _("&Cancel"))
         previous = getattr(self, '_suppress_live_updates', False)
         self._suppress_live_updates = True
         try:
-            try:
-                result = confirm.ShowModal()
-            finally:
-                confirm.Destroy()
+            confirmed = confirm(
+                self, question,
+                # Translators: Title of the dialog that changes the time or
+                # temperature of a running cooking programme.
+                _("Change programme"),
+                # Translators: Button of the prompt before the time or
+                # temperature of a running programme is changed.
+                _("&Yes, change"),
+                # Translators: Button that cancels a safety prompt.
+                _("&Cancel"))
         finally:
             self._suppress_live_updates = previous
-        if result != wx.ID_YES:
+        if not confirmed:
             # Translators: Message when the user cancels an action.
             ui.message(_("Cancelled"))
             return
@@ -684,25 +683,22 @@ class _VeSyncDialogMixin:
             question = _("Stop the running programme on {name}?").format(
                 name=device.name)
 
-        confirm = wx.MessageDialog(
-            self, question,
-            # Translators: Title of the dialog that stops a cooking programme.
-            _("Stop programme"),
-            wx.YES_NO | wx.NO_DEFAULT | wx.ICON_QUESTION,
-        )
-        # Translators: Button labels of the prompt before stopping a
-        # cooking programme.
-        confirm.SetYesNoLabels(_("&Yes, stop"), _("&Cancel"))
         previous_suppress = getattr(self, '_suppress_live_updates', False)
         self._suppress_live_updates = True
         try:
-            try:
-                result = confirm.ShowModal()
-            finally:
-                confirm.Destroy()
+            confirmed = confirm(
+                self, question,
+                # Translators: Title of the dialog that stops a cooking
+                # programme.
+                _("Stop programme"),
+                # Translators: Button of the prompt before stopping a cooking
+                # programme.
+                _("&Yes, stop"),
+                # Translators: Button that cancels a safety prompt.
+                _("&Cancel"))
         finally:
             self._suppress_live_updates = previous_suppress
-        if result != wx.ID_YES:
+        if not confirmed:
             # Translators: Message when the user cancels an action.
             ui.message(_("Cancelled"))
             return
@@ -747,90 +743,12 @@ class _VeSyncDialogMixin:
 
         Called by the background refresh so mode/level/air quality are
         updated live while the user is not ripped out of the currently
-        focused action entry.
-
-        The focus is restored by key where the line carries one, and only
-        otherwise by position. The difference is audible on an air fryer:
-        when a programme ends, the temperature and the remaining time drop
-        out of the list, and restoring by position alone silently moved the
-        reader from "Temperature: 192 °C" onto "Cannot be operated yet",
-        which is what the screen reader then announced - at the very moment
-        the interesting news was that the food was done.
-
-        When the line really is gone, the search walks back up the old order
-        to the nearest line that survived. Going up rather than down on
-        purpose: the lines above are the ones the vanished line belonged to,
-        so a reader parked on the temperature ends up on the programme state
-        - which is where the news is - instead of on the favorites entry.
+        focused action entry. The focus follows the row's key, see
+        _rebuild_children_keeping_focus.
         """
-        # Remember the focus (key and index) and the order of the keys, so a
-        # line that disappears can be traded for its nearest neighbour.
-        focused_item = self.tree.GetFocusedItem()
-        focused_child_index = -1
-        focused_key = None
-        old_keys = []
-        child, cookie = self.tree.GetFirstChild(device_item)
-        while child.IsOk():
-            old_keys.append((self.tree.GetItemData(child) or {}).get('key'))
-            if focused_item.IsOk() and child == focused_item:
-                focused_child_index = len(old_keys) - 1
-                focused_key = old_keys[-1]
-            child, cookie = self.tree.GetNextChild(device_item, cookie)
-
-        # Update the device label (model alias + status + filter warning if
-        # any)
-        new_label = self._compute_vesync_device_label(device)
-        current_label = self.tree.GetItemText(device_item)
-        if new_label != current_label:
-            self.tree.SetItemText(device_item, new_label)
-
-        # Rebuild the children
-        self.tree.DeleteChildren(device_item)
-        self._fill_vesync_device_children(device_item, device)
-
-        # Restore the focus (silently, without a duplicate NVDA announcement)
-        if focused_child_index >= 0:
-            children = []
-            by_key = {}
-            child, cookie = self.tree.GetFirstChild(device_item)
-            while child.IsOk():
-                children.append(child)
-                key = (self.tree.GetItemData(child) or {}).get('key')
-                if key is not None:
-                    by_key.setdefault(key, child)
-                child, cookie = self.tree.GetNextChild(device_item, cookie)
-
-            target_child = by_key.get(focused_key)
-            if target_child is None:
-                # The line is gone: the nearest one above it that survived.
-                for key in reversed(old_keys[:focused_child_index]):
-                    if key is not None and key in by_key:
-                        target_child = by_key[key]
-                        break
-            if target_child is None and focused_child_index < len(children):
-                # Unkeyed lines (purifiers, fans) keep the old behaviour.
-                target_child = children[focused_child_index]
-            if target_child is None and children:
-                target_child = children[-1]
-            if target_child and target_child.IsOk():
-                if self.tree.GetFocusedItem() == target_child:
-                    # Already where it belongs. Selecting it again would
-                    # fire a focus event for no movement, and the screen
-                    # reader would read the line out once more.
-                    return
-                self._suppress_tree_focus_event = True
-                try:
-                    self.tree.SelectItem(target_child)
-                    # SelectItem moves the focus in a single-selection tree,
-                    # so SetFocusedItem was firing a SECOND focus event for
-                    # the same line: after a programme ended, NVDA announced
-                    # "Programme state: standby" twice, eight milliseconds
-                    # apart. Only nudge the focus if selecting did not
-                    # already take it there.
-                    if self.tree.GetFocusedItem() != target_child:
-                        self.tree.SetFocusedItem(target_child)
-                finally:
-                    wx.CallAfter(setattr, self, '_suppress_tree_focus_event', False)
+        self._rebuild_children_keeping_focus(
+            device_item, self._compute_vesync_device_label(device),
+            lambda: self._fill_vesync_device_children(device_item, device))
 
     def _vesync_filter_is_low(self, device):
         """True if the remaining filter life reaches the warning threshold.
@@ -1065,11 +983,12 @@ class _VeSyncDialogMixin:
                 'kind': 'info', 'action': None,
             })
 
-        # ---- 1. Status info ----
+        # ---- 1. On/off: state and switch in one row ----
+        # Keyed, so the focus stays on it when switching off takes the
+        # rows below it away (see _rebuild_children_keeping_focus).
         items.append({
-            # Translators: Operating state in the device tree.
-            'text': _("Status: on") if device.is_on else _("Status: off"),
-            'kind': 'info', 'action': None,
+            'text': self._toggle_row_text(device.is_on),
+            'kind': 'action', 'action': 'vesync_toggle', 'key': 'toggle',
         })
 
         # Translators: Placeholder for an unknown mode.
@@ -1086,11 +1005,11 @@ class _VeSyncDialogMixin:
                 # Translators: Air quality rating in the device tree.
                 items.append({'text': _("Air quality: {value}").format(value=aq_text), 'kind': 'info', 'action': None})
             if device.air_quality_value is not None:
-                items.append({'text': f"PM2.5: {device.air_quality_value} µg/m³", 'kind': 'info', 'action': None})
+                items.append({'text': pm_text('pm25', device.air_quality_value), 'kind': 'info', 'action': None})
             if device.pm1 is not None:
-                items.append({'text': f"PM1.0: {device.pm1} µg/m³", 'kind': 'info', 'action': None})
+                items.append({'text': pm_text('pm1', device.pm1), 'kind': 'info', 'action': None})
             if device.pm10 is not None:
-                items.append({'text': f"PM10: {device.pm10} µg/m³", 'kind': 'info', 'action': None})
+                items.append({'text': pm_text('pm10', device.pm10), 'kind': 'info', 'action': None})
             if device.aq_percent is not None:
                 # Translators: Air quality in percent in the device tree.
                 items.append({'text': _("Air quality: {percent}%").format(percent=device.aq_percent), 'kind': 'info', 'action': None})
@@ -1114,12 +1033,6 @@ class _VeSyncDialogMixin:
                     pass
 
         # ---- 2. Actions ----
-        # Translators: Action entry for switching on/off. {name} = device name.
-        toggle_text = (_("Turn {name} off") if device.is_on else _("Turn "
-                                                                      "{name} "
-                                                                      "on")).format(name=device.name)
-        items.append({'text': toggle_text, 'kind': 'action', 'action': 'vesync_toggle'})
-
         if device.is_on:
             if (cls_name == 'VeSyncPurifier' and len(device.modes) > 1) or \
                (cls_name == 'VeSyncTowerFan' and len(device.modes) > 1):
@@ -1136,8 +1049,8 @@ class _VeSyncDialogMixin:
                     items.append({
                         # Translators: Note that the fan level is currently
                         # controlled automatically.
-                        'text': _("Fan speed: automatically controlled - "
-                                  "press Enter to set manually"),
+                        'text': _("Fan speed: automatic - press Enter to "
+                                  "change"),
                         'kind': 'action', 'action': 'vesync_fan_speed',
                     })
                 else:
@@ -1287,9 +1200,8 @@ class _VeSyncDialogMixin:
         """
         # Update the device label (name + status) if needed - only affects the
         # device node itself, not the children.
-        new_label = self._compute_vesync_device_label(device)
-        if self.tree.GetItemText(device_item) != new_label:
-            self.tree.SetItemText(device_item, new_label)
+        self._set_device_label(
+            device_item, self._compute_vesync_device_label(device), device)
 
         # Compute the target list
         expected = self._compute_vesync_items(device, is_favorite_view=False)

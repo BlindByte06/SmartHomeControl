@@ -349,6 +349,7 @@ def load_meross():
         _apply_ssl_fix()
         _install_error_filter()
         _patch_ms130_event_handler()
+        _patch_light_capacity()
         MEROSS_AVAILABLE = True
         return True
 
@@ -625,6 +626,101 @@ def _patch_ms130_event_handler():
         log.info("MS130 event handler reinstalled after the reload")
     else:
         log.info("MS130 event handler patched")
+
+
+# ============================================================
+# Light capacity - meross_iot reads it nowhere
+# ============================================================
+
+# The bits of a lamp's "capacity" that name its mode: 1 colour, 2 white
+# (colour temperature). 4 is the brightness, which is no mode.
+_LIGHT_MODE_BITS = 1 | 2
+
+
+def store_light_capacity(device, light):
+    """Writes the capacity of a light payload into meross_iot's LightInfo.
+
+    ``light`` is the "light" object of a push or of the System.All digest -
+    a dict, on some models a list of them. Only a capacity that names a
+    mode is kept: a payload about the brightness alone says nothing about
+    white or colour and must not overwrite what is known.
+    """
+    entries = light if isinstance(light, list) else [light]
+    status = getattr(device, '_channel_light_status', None)
+    if not isinstance(status, dict):
+        return
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        capacity = entry.get('capacity')
+        if not isinstance(capacity, int) or not capacity & _LIGHT_MODE_BITS:
+            continue
+        info = status.get(entry.get('channel', 0))
+        if info is not None:
+            info._capacity = capacity
+
+
+def _patch_light_capacity(light_mixin=None, namespace=None):
+    """Keeps the capacity a lamp reports, which meross_iot throws away.
+
+    The lamp says which mode it is in through ``capacity``. meross_iot takes
+    rgb, luminance and temperature from a push and from the System.All
+    digest, never the capacity, so ``LightInfo._capacity`` stayed None for
+    good. is_in_rgb_mode then fell through to its heuristic as soon as the
+    LIGHT_MODE_WINDOW was over - and the heuristic takes temperature 0 for
+    "not white", while 0 is the warm white this add-on sends. A lamp in warm
+    white was shown in colour mode with its last colour, after every NVDA
+    start and a minute after any change (live test of 2026-12-18: digest
+    capacity 6, temperature 0, rgb 255,128,0 - shown as "Color: orange").
+
+    Wraps the two handlers and stores the capacity after them, when the
+    LightInfo of the channel exists. Reload handling as in
+    _patch_ms130_event_handler: the real originals are kept on the class,
+    and always they are wrapped. The arguments are for the checks.
+
+    The wrappers keep the parameter names ``namespace`` and ``data``: the
+    other mixins call these handlers through super() with exactly those
+    keywords.
+    """
+    if light_mixin is None or namespace is None:
+        try:
+            from meross_iot.controller.mixins.light import LightMixin
+            from meross_iot.model.enums import Namespace
+        except Exception as e:
+            log.debug(f"Light capacity patch skipped: {e}")
+            return
+        light_mixin, namespace = LightMixin, Namespace
+    ns_enum = namespace
+
+    originals = getattr(light_mixin, '_shc_light_originals', None)
+    if originals is None:
+        originals = (light_mixin.async_handle_push_notification,
+                     light_mixin.async_handle_update)
+        light_mixin._shc_light_originals = originals
+    original_push, original_update = originals
+
+    async def patched_push(self, namespace, data):
+        handled = await original_push(self, namespace=namespace, data=data)
+        try:
+            if namespace == ns_enum.CONTROL_LIGHT:
+                store_light_capacity(self, (data or {}).get('light'))
+        except Exception as e:
+            log.debug(f"Light capacity from push not stored: {e}")
+        return handled
+
+    async def patched_update(self, namespace, data):
+        handled = await original_update(self, namespace=namespace, data=data)
+        try:
+            if namespace == ns_enum.SYSTEM_ALL:
+                digest = (data or {}).get('all', {}).get('digest', {})
+                store_light_capacity(self, digest.get('light'))
+        except Exception as e:
+            log.debug(f"Light capacity from digest not stored: {e}")
+        return handled
+
+    light_mixin.async_handle_push_notification = patched_push
+    light_mixin.async_handle_update = patched_update
+    log.info("Light capacity patch installed")
 
 
 
@@ -1447,6 +1543,12 @@ class MerossDevice:
             self._light_mode = mode
             set_light_mode_cache(self.uuid, mode)
             log.debug(f"{self.name}: light mode set to '{mode}' (local + global)")
+            # Also as the lamp's own statement, which counts once the
+            # window is over: a lamp that sends no push after the change
+            # would otherwise be judged by the capacity from before it.
+            store_light_capacity(self._device, {
+                'channel': 0,
+                'capacity': (1 | 4) if mode == 'rgb' else (2 | 4)})
 
             if mode == 'rgb' and rgb is not None:
                 self._cached_rgb = rgb

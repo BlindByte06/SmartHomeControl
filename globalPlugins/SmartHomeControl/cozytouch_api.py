@@ -50,6 +50,12 @@ EXECUTION_POLL_TIMEOUT = 15  # max. seconds to wait for execution completion
 VERIFY_FIRST_PAUSE = 1.5
 VERIFY_PAUSE = 3
 VERIFY_TIMEOUT = 15
+# Polls in a row that may go unanswered before a water heater is shown
+# offline. One empty answer is the cloud, not the appliance: on 8 December
+# 2026 five polls failed within twenty minutes - two read timeouts, three
+# answers without a capability list - and each of the three turned the
+# device "offline" for the poll interval, with nothing in the log to say why.
+OFFLINE_AFTER_MISSES = 3
 
 
 class CozytouchAPI:
@@ -282,7 +288,33 @@ class CozytouchAPI:
         )
         if isinstance(data, list):
             return data
+        # Not a list is still an answer, and it says whether the token, the
+        # cloud or the appliance failed. Only its shape goes to the log: the
+        # status, the keys of an object, the start of a text page.
+        log.info(f"Cozytouch: no capability list (HTTP {status}, "
+                 f"{self._describe_reply(data)})")
         return None
+
+    @staticmethod
+    def _describe_reply(data):
+        if data is None:
+            return "no body"
+        if isinstance(data, dict):
+            return "object with " + (", ".join(sorted(map(str, data))[:6]) or "no keys")
+        if isinstance(data, str):
+            text = " ".join(data.split())[:80]
+            return f"text {text!r}" if text else "empty text"
+        return type(data).__name__
+
+    @staticmethod
+    def _note_missed_poll(dev):
+        """Counts a poll without an answer; offline only after several."""
+        misses = getattr(dev, "_missed_polls", 0) + 1
+        dev._missed_polls = misses
+        if misses >= OFFLINE_AFTER_MISSES and not dev.is_offline:
+            log.info(f"Cozytouch: {misses} polls in a row unanswered, "
+                     f"showing {dev.name} offline")
+            dev.is_offline = True
 
     def update_device_status(self, devices):
         """Updates the capabilities of all given Cozytouch devices.
@@ -305,12 +337,14 @@ class CozytouchAPI:
                 if caps is not None:
                     dev.apply_capabilities(caps)
                     dev.is_offline = False
+                    dev._missed_polls = 0
                     ok_count += 1
                     answered.append(who)
                 else:
-                    dev.is_offline = True
+                    self._note_missed_poll(dev)
                     missing.append(who)
             except Exception as e:
+                self._note_missed_poll(dev)
                 missing.append(who)
                 log.debug(f"Cozytouch: status update for {dev.name} failed: {e}")
         # Which ones, not just how many.

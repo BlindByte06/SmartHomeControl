@@ -25,7 +25,7 @@ if "_" not in globals():  # fallback if initTranslation() fails
         return s
 
 from .history import get_history
-from .formatting import fmt_decimal
+from .formatting import fmt_decimal, wifi_dbm_text
 from .errors import log_failure
 from .favorites import get_favorites
 from .dialog_helpers import _beep
@@ -333,7 +333,8 @@ class _CozytouchDialogMixin:
             # Translators: Error when the cloud rejects the boost duration
             # write (the capability may be read-only on some models).
             _("Boost duration could not be set - the device may not accept "
-              "this change"))
+              "this change"),
+            worker_done=worker_done)
 
     def _handle_cozytouch_boost(self, device, item):
         """Toggles boost mode."""
@@ -889,16 +890,24 @@ class _CozytouchDialogMixin:
         is_fav = favorites.is_favorite(device.unique_id)
         if is_favorite_view or is_fav:
             # Translators: Action entry in the device tree.
-            return {'text': _("Remove from favorites - Enter"), 'kind': 'action', 'action': 'favorite_remove'}
+            return {'text': _("Remove from favorites - Enter"), 'kind': 'action',
+                    'action': 'favorite_remove', 'key': 'favorite'}
         # Translators: Action entry in the device tree.
-        return {'text': _("Add to favorites - Enter"), 'kind': 'action', 'action': 'favorite_add'}
+        return {'text': _("Add to favorites - Enter"), 'kind': 'action',
+                'action': 'favorite_add', 'key': 'favorite'}
 
     def _compute_cozytouch_items(self, device, is_favorite_view=False):
-        """Single source of truth for the tree items of a Cozytouch device."""
+        """Single source of truth for the tree items of a Cozytouch device.
+
+        Every row carries a ``key`` that names it independently of its text
+        and position, so the focus stays on it when rows above it come or
+        go (see _rebuild_children_keeping_focus).
+        """
         items = []
         if getattr(device, 'is_offline', False):
             # Translators: Status entry in the device tree.
-            items.append({'text': _("Status: offline"), 'kind': 'info', 'action': None})
+            items.append({'text': _("Status: offline"), 'kind': 'info',
+                          'action': None, 'key': 'status'})
             items.append(self._compute_cozytouch_favorite_item(device, is_favorite_view))
             return items
 
@@ -916,22 +925,27 @@ class _CozytouchDialogMixin:
                 liters = round(hw / 100.0 * capacity)
                 # Translators: Liter estimate after the percentage.
                 text += _(" (approx. {liters} liters)").format(liters=liters)
-            items.append({'text': text, 'kind': 'info', 'action': None})
+            items.append({'text': text, 'kind': 'info', 'action': None,
+                          'key': 'hot_water'})
         items.append({
-            # Translators: Operating state in the device tree.
-            'text': _("Operation: on") if device.is_on else _("Operation: off"),
-            'kind': 'info', 'action': None,
+            # Translators: Combined info+action label in the device tree:
+            # hot water production is on, Enter switches it.
+            'text': (_("Operation: on - press Enter to toggle") if device.is_on
+                     # Translators: As above, for production switched off.
+                     else _("Operation: off - press Enter to toggle")),
+            'kind': 'action', 'action': 'cozytouch_toggle', 'key': 'toggle',
         })
         if device.offpeak_active:
             # Translators: Note that off-peak electricity is currently used.
-            items.append({'text': _("Off-peak tariff active"), 'kind': 'info', 'action': None})
+            items.append({'text': _("Off-peak tariff active"), 'kind': 'info',
+                          'action': None, 'key': 'offpeak'})
         if device.heating_now:
             # Translators: Line in the device tree: the water heater is
             # heating right now. Not "heating element": the cloud value
             # behind it is also on while only the heat pump heats. F1 picks
             # its help by this text.
             items.append({'text': _("Currently heating"), 'kind': 'info',
-                          'action': None})
+                          'action': None, 'key': 'heating_now'})
         sched = device.today_schedule_text
         if sched:
             # Translators: Today's heating time windows, changeable with
@@ -939,7 +953,8 @@ class _CozytouchDialogMixin:
             # to stay the same as in the F1 help.
             items.append({'text': _("Today's heating times: {schedule} - press "
                                     "Enter to change").format(schedule=sched),
-                          'kind': 'action', 'action': 'cozytouch_schedule'})
+                          'kind': 'action', 'action': 'cozytouch_schedule',
+                          'key': 'schedule'})
         kwh = device.energy_total_kwh
         if kwh is not None:
             items.append({
@@ -947,7 +962,7 @@ class _CozytouchDialogMixin:
                 # hours.
                 'text': _("Energy consumption, total: {kwh} kWh").format(
                     kwh=fmt_decimal(kwh, 1)),
-                'kind': 'info', 'action': None,
+                'kind': 'info', 'action': None, 'key': 'energy',
             })
         # ---- Actions (combined info+action label) ----
         tt = device.target_temperature
@@ -957,6 +972,7 @@ class _CozytouchDialogMixin:
                 'text': _("Target temperature: {temp} degrees - press Enter "
                           "to change").format(temp=_fmt_temp(tt)),
                 'kind': 'action', 'action': 'cozytouch_temp',
+                'key': 'target_temp',
             })
         # Only show the current heating target when it differs from the
         # setpoint (e.g. Eco reduction or boost override) - explains why the
@@ -967,20 +983,20 @@ class _CozytouchDialogMixin:
                 # Translators: Actual heating target when it differs from the
                 # setpoint.
                 'text': _("Current heating target: {temp} degrees").format(temp=_fmt_temp(at)),
-                'kind': 'info', 'action': None,
+                'kind': 'info', 'action': None, 'key': 'active_target',
             })
 
         if device.mode_value is not None:
             items.append({
                 # Translators: Combined info+action label in the device tree.
                 'text': _("Operating mode: {mode} - press Enter to change").format(mode=device.mode_name),
-                'kind': 'action', 'action': 'cozytouch_mode',
+                'kind': 'action', 'action': 'cozytouch_mode', 'key': 'mode',
             })
         items.append({
             # Translators: Combined info+action label in the device tree.
             'text': _("Boost: {state} - press Enter to toggle").format(
-                state=_("On") if device.boost_on else _("Off")),
-            'kind': 'action', 'action': 'cozytouch_boost',
+                state=_("on") if device.boost_on else _("off")),
+            'kind': 'action', 'action': 'cozytouch_boost', 'key': 'boost',
         })
         if device.boost_on:
             # Boost duration directly BELOW the boost switch. Always
@@ -995,6 +1011,7 @@ class _CozytouchDialogMixin:
                               "Enter to change").format(
                         minutes=int(bt)),
                     'kind': 'action', 'action': 'cozytouch_boost_time',
+                    'key': 'boost_time',
                 })
             else:
                 items.append({
@@ -1003,18 +1020,12 @@ class _CozytouchDialogMixin:
                     'text': _("Boost duration: no time limit set - press "
                               "Enter to change"),
                     'kind': 'action', 'action': 'cozytouch_boost_time',
+                    'key': 'boost_time',
                 })
-        items.append({
-            # Translators: Action entry for switching operation on/off.
-            'text': _("Turn operation off") if device.is_on else _("Turn "
-                                                                    "operation "
-                                                                    "on"),
-            'kind': 'action', 'action': 'cozytouch_toggle',
-        })
         if device.away_on:
             # Translators: State of the hot water heat pump in the device tree:
             # switched on by its schedule, not by hand.
-            state = _("On (scheduled)") if device.away_pending else _("On")
+            state = _("on (scheduled)") if device.away_pending else _("on")
             _aw_start, _aw_end = device.away_window
             if _aw_end:
                 end_str = _local_datetime_of(_aw_end)
@@ -1028,10 +1039,10 @@ class _CozytouchDialogMixin:
                 away_text = _("Away mode: {state} - press Enter to toggle").format(state=state)
         else:
             # Translators: Combined info+action label in the device tree.
-            away_text = _("Away mode: {state} - press Enter to toggle").format(state=_("Off"))
+            away_text = _("Away mode: {state} - press Enter to toggle").format(state=_("off"))
         items.append({
             'text': away_text,
-            'kind': 'action', 'action': 'cozytouch_away',
+            'kind': 'action', 'action': 'cozytouch_away', 'key': 'away',
         })
 
         # ---- Technical block right before the favorites: Wi-Fi, firmware
@@ -1043,22 +1054,26 @@ class _CozytouchDialogMixin:
             # Translators: Fallback when the model ID is not yet known to the
             # add-on. Helps users report new models.
             items.append({'text': _("Model ID: {model_id} (unknown model)").format(
-                model_id=device.model_id), 'kind': 'info', 'action': None})
+                model_id=device.model_id), 'kind': 'info', 'action': None,
+                'key': 'model_id'})
         ws = device.wifi_signal
         if ws is not None:
-            # Translators: Wi-Fi signal strength in dBm.
-            items.append({'text': _("Wi-Fi signal: {dbm} dBm").format(dbm=ws),
-                          'kind': 'info', 'action': None})
+            # Translators: Line in the device tree: Wi-Fi signal of a device.
+            # {level} = the strength, as a word or as a word with dBm. F1
+            # finds its help by the beginning of this text.
+            items.append({'text': _("Wi-Fi signal: {level}").format(
+                              level=wifi_dbm_text(ws)),
+                          'kind': 'info', 'action': None, 'key': 'wifi_signal'})
         ssid = device.wifi_ssid
         if ssid:
             # Translators: Name of the connected Wi-Fi network.
             items.append({'text': _("Wi-Fi network: {ssid}").format(ssid=ssid),
-                          'kind': 'info', 'action': None})
+                          'kind': 'info', 'action': None, 'key': 'wifi_network'})
         fw = device.firmware
         if fw:
             # Translators: Firmware version of the device.
             items.append({'text': _("Firmware version: {version}").format(version=fw),
-                          'kind': 'info', 'action': None})
+                          'kind': 'info', 'action': None, 'key': 'firmware'})
 
         items.append(self._compute_cozytouch_favorite_item(device, is_favorite_view))
         return items
@@ -1067,15 +1082,16 @@ class _CozytouchDialogMixin:
         items = self._compute_cozytouch_items(device, is_favorite_view=is_favorite_view)
         for item in items:
             if item['kind'] == 'info':
-                self._append_info(device_node, device, item['text'])
+                self._append_info(device_node, device, item['text'],
+                                  key=item.get('key'))
             elif item['kind'] == 'action':
-                self._append_action(device_node, device, item['text'], item['action'])
+                self._append_action(device_node, device, item['text'],
+                                    item['action'], key=item.get('key'))
 
     def _live_update_cozytouch_children(self, device_item, device):
         """Incremental live update (no rebuild if the structure is unchanged)."""
-        new_label = self._compute_cozytouch_device_label(device)
-        if self.tree.GetItemText(device_item) != new_label:
-            self.tree.SetItemText(device_item, new_label)
+        self._set_device_label(
+            device_item, self._compute_cozytouch_device_label(device), device)
 
         expected = self._compute_cozytouch_items(device, is_favorite_view=False)
         children = []
@@ -1089,6 +1105,13 @@ class _CozytouchDialogMixin:
             for ch, exp in zip(children, expected):
                 ch_data = self.tree.GetItemData(ch) or {}
                 ch_type = ch_data.get('type')
+                # Same count is not the same list: "Off-peak tariff active"
+                # can drop out while "Currently heating" comes in. Only the
+                # keys tell, and a text swap would quietly turn the focused
+                # row into a different one.
+                if ch_data.get('key') != exp.get('key'):
+                    structure_matches = False
+                    break
                 if exp['kind'] == 'info' and ch_type != 'info':
                     structure_matches = False
                     break
@@ -1120,47 +1143,10 @@ class _CozytouchDialogMixin:
             log.debug(f"Cozytouch tree update failed: {e}")
 
     def _rebuild_cozytouch_children_preserving_focus(self, device_item, device):
-        """Rebuilds the children without losing focus."""
-        focused_item = self.tree.GetFocusedItem()
-        focused_child_index = -1
-        if focused_item.IsOk():
-            child, cookie = self.tree.GetFirstChild(device_item)
-            idx = 0
-            while child.IsOk():
-                if child == focused_item:
-                    focused_child_index = idx
-                    break
-                idx += 1
-                child, cookie = self.tree.GetNextChild(device_item, cookie)
-
-        new_label = self._compute_cozytouch_device_label(device)
-        if self.tree.GetItemText(device_item) != new_label:
-            self.tree.SetItemText(device_item, new_label)
-
-        self.tree.DeleteChildren(device_item)
-        self._fill_cozytouch_device_children(device_item, device)
-
-        if focused_child_index >= 0:
-            child, cookie = self.tree.GetFirstChild(device_item)
-            idx = 0
-            last_child = child
-            target_child = None
-            while child.IsOk():
-                if idx == focused_child_index:
-                    target_child = child
-                    break
-                last_child = child
-                idx += 1
-                child, cookie = self.tree.GetNextChild(device_item, cookie)
-            if target_child is None and last_child and last_child.IsOk():
-                target_child = last_child
-            if target_child and target_child.IsOk():
-                self._suppress_tree_focus_event = True
-                try:
-                    self.tree.SelectItem(target_child)
-                    self.tree.SetFocusedItem(target_child)
-                finally:
-                    wx.CallAfter(setattr, self, '_suppress_tree_focus_event', False)
+        """Rebuilds the children; the focus stays on its row (by key)."""
+        self._rebuild_children_keeping_focus(
+            device_item, self._compute_cozytouch_device_label(device),
+            lambda: self._fill_cozytouch_device_children(device_item, device))
 
     def _add_cozytouch_devices_to_category(self, cat, devices):
         for device in devices:

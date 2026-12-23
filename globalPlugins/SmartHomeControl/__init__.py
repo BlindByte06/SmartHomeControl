@@ -171,6 +171,7 @@ def _addon_version():
         log.debug(f"Add-on version could not be read: {e}")
     return "unknown"
 from .dialog_helpers import _beep
+from .pump_guard import run_outside_pump
 from .errors import log_failure, is_transient
 from .formatting import fmt_decimal, fmt_number
 from .constants import (
@@ -632,7 +633,7 @@ class GlobalPlugin(_CredentialsMixin, _SchedulerMixin, _ChangeDetectionMixin,
                 self._open_smart_menu(from_menu=True)
 
             def on_settings(evt):
-                self._show_settings()
+                run_outside_pump(self._show_settings)
 
             # Kept so _remove_menu can unbind them: the tray outlives the
             # plugin, and a handler left bound to it held the old plugin -
@@ -650,9 +651,10 @@ class GlobalPlugin(_CredentialsMixin, _SchedulerMixin, _ChangeDetectionMixin,
             # are written again each time the submenu opens.
             menu.Bind(wx.EVT_MENU_OPEN, self._label_menu_entries)
             wx.CallAfter(self._label_menu_entries)
-            # Translators: Category name in the NVDA input gestures dialog.
-            # Brand name, do not translate.
-            self._menu_item = tools.AppendSubMenu(menu, _("Smart Home Control"))
+            # Translators: The add-on's submenu in NVDA's Tools menu. Brand
+            # name, do not translate; & marks the accelerator, which must not
+            # clash with NVDA's own entries in the Tools menu.
+            self._menu_item = tools.AppendSubMenu(menu, _("Smart &Home Control"))
             self._tools_menu = tools
         except Exception as e:
             log.debug(f"Menu entry not created: {type(e).__name__}: {e}")
@@ -1383,7 +1385,8 @@ class GlobalPlugin(_CredentialsMixin, _SchedulerMixin, _ChangeDetectionMixin,
                         "New attempt in {seconds} seconds").format(seconds=delay))
             if interactive and refused:
                 platform, error = refused[0]
-                wx.CallAfter(self._ask_credential_reentry, platform, error)
+                wx.CallAfter(run_outside_pump,
+                             lambda: self._ask_credential_reentry(platform, error))
         except Exception as e:
             _safe_log_error("Login failed", e)
         finally:
@@ -1753,9 +1756,14 @@ class GlobalPlugin(_CredentialsMixin, _SchedulerMixin, _ChangeDetectionMixin,
         ``from_menu``: the dialog opens at once instead of after the current
         event - see _create_menu for why the menu needs that. A gesture
         keeps the wx.CallAfter: its script has to return before a modal
-        dialog starts.
+        dialog starts. Both go through run_outside_pump: a dialog that
+        starts inside NVDA's pump cycle cannot be read (see pump_guard).
         """
-        show = (lambda func: func()) if from_menu else wx.CallAfter
+        def show(func):
+            if from_menu:
+                run_outside_pump(func)
+            else:
+                wx.CallAfter(run_outside_pump, func)
         
         if self.is_loading:
             # Translators: Spoken when the device menu is opened while the
@@ -1889,16 +1897,22 @@ class GlobalPlugin(_CredentialsMixin, _SchedulerMixin, _ChangeDetectionMixin,
     )
     def script_openSettings(self, gesture):
         """Opens the settings dialog"""
-        wx.CallAfter(self._show_settings)
+        wx.CallAfter(run_outside_pump, self._show_settings)
     
     @scriptHandler.script(
         # Translators: Description of the script in the NVDA input gestures
         # dialog. No default gesture - the user assigns one if needed.
         description=_("Announces the energy consumption of the metering plugs "
-                      "(today and last 7 days)")
+                      "(today and last 7 days); pressed twice, shows it in a "
+                      "list")
     )
     def script_announceEnergy(self, gesture):
         """Announces today's and last week's energy per metering plug.
+
+        Pressed twice, the same lines come up in a browse mode window, one
+        plug per line: with several plugs the announcement is one long
+        sentence that can be neither reviewed nor stopped at the plug that
+        mattered - the same reason the status command has its list.
 
         The preferred source is the DEVICE's own consumption counter
         (consumptionX), which keeps counting while NVDA is not running. Only
@@ -1906,8 +1920,14 @@ class GlobalPlugin(_CredentialsMixin, _SchedulerMixin, _ChangeDetectionMixin,
         collected in the background used - marked as "estimated", because
         they only cover NVDA's runtime.
         """
-        # Translators: Announced while the energy data is being fetched.
-        ui.message(_("Fetching energy data..."))
+        as_list = scriptHandler.getLastScriptRepeatCount() >= 1
+        # Only the latest press answers: the first of a double press is
+        # still fetching when the second one asks for the list.
+        self._energy_request = getattr(self, '_energy_request', 0) + 1
+        request = self._energy_request
+        if not as_list:
+            # Translators: Announced while the energy data is being fetched.
+            ui.message(_("Fetching energy data..."))
 
         def collect():
             parts = []
@@ -1974,26 +1994,36 @@ class GlobalPlugin(_CredentialsMixin, _SchedulerMixin, _ChangeDetectionMixin,
                 log.debug(f"Energy fallback failed: {e}")
             if not parts:
                 # Translators: Message when no energy data is available.
-                parts.append(_("No energy data available. Metering plugs must "
-                               "be connected."))
+                return [_("No energy data available. Metering plugs must "
+                          "be connected.")], False
+            # Alphabetically by device name (every entry starts with it) -
+            # the same order as the overview command.
+            parts.sort(key=str.casefold)
+            return parts, True
+
+        def show(parts, found):
+            if request != self._energy_request:
+                return
+            if as_list and found:
+                # Translators: Title of the window that lists the energy
+                # consumption of every metering plug (the energy command
+                # pressed twice).
+                ui.browseableMessage("\n".join(parts), _("Energy consumption"))
             else:
-                # Alphabetically by device name (every entry starts with
-                # it) - the same order as the overview command.
-                parts.sort(key=str.casefold)
-            return "; ".join(parts)
+                ui.message("; ".join(parts))
 
         def task():
             # Guarded as a whole: an unexpected failure used to end the
             # thread after "Fetching energy data..." with nothing more said.
             try:
-                text = collect()
+                parts, found = collect()
             except Exception as e:
                 _safe_log_error("Energy announcement failed", e)
                 _beep(BEEP_ERROR)
                 # Translators: Spoken when the energy consumption could not be
                 # put together because of an error.
-                text = _("Energy data could not be fetched")
-            wx.CallAfter(ui.message, text)
+                parts, found = [_("Energy data could not be fetched")], False
+            wx.CallAfter(show, parts, found)
 
         threading.Thread(target=task, daemon=True).start()
 
@@ -2137,9 +2167,11 @@ class GlobalPlugin(_CredentialsMixin, _SchedulerMixin, _ChangeDetectionMixin,
             return
         from .favorites import get_favorites
         if not get_favorites().get_count():
-            # Translators (existing msgid from the favorites tab)
-            ui.message(_("No favorites yet – add them in the devices tab with "
-                         "Ctrl+B"))
+            # Translators: Hint when there are no favorites yet - the same
+            # text as in the empty favorites tab. "All devices" is the name
+            # of the first tab of the device menu.
+            ui.message(_("No favorites yet – add them with Ctrl+B in the "
+                         "\"All devices\" tab"))
             return
         # _captureFunc is NVDA's one slot for a layer (private, hence the
         # getattr). Another add-on's layer standing in it - it let this
@@ -2528,14 +2560,22 @@ class GlobalPlugin(_CredentialsMixin, _SchedulerMixin, _ChangeDetectionMixin,
             wet = device.is_water_detected() if hasattr(device, 'is_water_detected') else None
             if wet is not None:
                 # Translators: Water leak sensor state in the status
-                # announcement.
-                parts.append(_("water detected") if wet else _("dry"))
+                # announcement and on the collapsed device row, worded like
+                # the "Status: no water" line inside it.
+                parts.append(_("water detected") if wet else _("no water"))
         elif getattr(device, 'is_hub', False):
-            # A hub itself has no switchable state.
-            # Translators: Status announcement for a Meross hub (it only
-            # relays its sensors). {count} = number of connected sensors.
-            parts.append(_("hub with {count} sensors").format(
-                count=len(device.get_channels() or [])))
+            # A hub itself has no switchable state. Its sensors are
+            # subdevices, not channels: counting the channels said "hub with
+            # 1 sensors" for a hub that relays three.
+            count = len(device.get_subdevices() or [])
+            if count == 1:
+                # Translators: Status announcement for a Meross hub with
+                # exactly one connected sensor.
+                parts.append(_("hub with 1 sensor"))
+            else:
+                # Translators: Status announcement for a Meross hub (it only
+                # relays its sensors). {count} = number of connected sensors.
+                parts.append(_("hub with {count} sensors").format(count=count))
         else:
             if hasattr(device, 'is_on'):
                 parts.append(_("on") if device.is_on else _("off"))

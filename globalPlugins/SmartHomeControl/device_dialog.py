@@ -41,7 +41,8 @@ from .meross_devices import get_subdevice_battery
 # config).
 log = _nvda_log
 
-from .dialog_helpers import _beep
+from .dialog_helpers import (_beep, ctrl_letter_in, name_notebook,
+                             press_outer_mnemonic, shortcut_in)
 from .platform_utils import split_by_platform, platform_of, PLATFORM_LABELS
 from . import platform_health
 from .dialog_netatmo import _NetatmoDialogMixin
@@ -54,12 +55,56 @@ from .dialog_favorites import _FavoritesTreeMixin
 from .dialog_history import HistoryDialog  # noqa: F401 (re-export, used below)
 from .dialog_platform_status import PlatformStatusDialog
 
+
+class _RowRecorder:
+    """Stands in for the tree while a row builder runs.
+
+    The builders append straight to ``self.tree``. Swapped in for it, this
+    keeps the ``[text, data]`` of every row the builder would have added to
+    ``node`` instead of adding it - see _replace_rows_below_focus. Anything
+    nested deeper (the outlets of a power strip) marks the recording as
+    unusable; every other call goes to the real tree.
+    """
+
+    def __init__(self, tree, node):
+        self._tree = tree
+        self._node = node
+        self.rows = []
+        self.nested = False
+
+    def AppendItem(self, parent, text, *args, **kwargs):
+        if parent != self._node:
+            self.nested = True
+        self.rows.append([text, None])
+        return len(self.rows) - 1
+
+    def SetItemData(self, item, data):
+        if isinstance(item, int) and 0 <= item < len(self.rows):
+            self.rows[item][1] = data
+        else:
+            self.nested = True
+
+    def SetItemHasChildren(self, *args, **kwargs):
+        self.nested = True
+
+    def Collapse(self, *args, **kwargs):
+        pass
+
+    def __getattr__(self, name):
+        return getattr(self._tree, name)
+
+
 class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDialogMixin,
                          _CozytouchDialogMixin, _PetlibroDialogMixin,
                          _ContextHelpMixin, _FavoritesTreeMixin,
                          wx.Dialog):
     """Dialog for managing smart home devices with a TreeCtrl"""
-    
+
+    # Ctrl+letter keys the dialog has taken (search, history, platform
+    # status, status line, favorite). The settings key comes from the
+    # translated label of its button and must not be one of them.
+    _TAKEN_CTRL_LETTERS = frozenset('FHPTB')
+
     def __init__(self, parent, plugin):
         super(SmartHomeControlDialog, self).__init__(
             parent,
@@ -219,12 +264,12 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
         fav_page = wx.Panel(self.notebook)
         fav_sizer = wx.BoxSizer(wx.VERTICAL)
 
-        # Translators: Hint at the top of the favorites tab about keyboard
-        # usage.
-        fav_hint = wx.StaticText(fav_page, label=_(
-            "Ctrl+B on a device in the devices tab: add/remove favorite"
-        ))
-        fav_sizer.Add(fav_hint, 0, wx.ALL, 5)
+        # The label right before the tree is what NVDA names it by. The hint
+        # stood there and the tree was called "Ctrl+B on a device ..."; it
+        # now comes after the tree.
+        # Translators: Label above the favorites tree.
+        fav_label = wx.StaticText(fav_page, label=_("Favorites:"))
+        fav_sizer.Add(fav_label, 0, wx.ALL, 5)
 
         self.fav_tree = wx.TreeCtrl(
             fav_page,
@@ -240,9 +285,18 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
         ))
         fav_sizer.Add(self.fav_tree, 1, wx.ALL | wx.EXPAND, 5)
 
+        # Translators: Hint below the favorites tree about keyboard usage.
+        # "All devices" is the name of the first tab.
+        fav_hint = wx.StaticText(fav_page, label=_(
+            "Ctrl+B on a device in the \"All devices\" tab: add or remove a "
+            "favorite"
+        ))
+        fav_sizer.Add(fav_hint, 0, wx.ALL, 5)
+
         fav_page.SetSizer(fav_sizer)
         # Translators: Name of the second tab in the device dialog.
         self.notebook.AddPage(fav_page, _("Device favorites"))
+        name_notebook(self.notebook)
 
         # Pick the start tab from the setting (0 = devices, 1 = favorites).
         if getattr(self.plugin, 'start_tab', 'devices') == 'favorites':
@@ -279,16 +333,20 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
         # ---- Buttons ----
         button_sizer = wx.BoxSizer(wx.HORIZONTAL)
 
+        # The buttons below carry the key in brackets and no "&": a button
+        # with both read out two keys for one command ("Search (Ctrl+F)
+        # button Alt+C"). The keys work anywhere in the dialog
+        # (_on_dialog_char).
         # Translators: Button for opening the device search (shortcut in
         # parentheses).
-        search_btn = wx.Button(panel, label=_("Sear&ch (Ctrl+F)"))
+        search_btn = wx.Button(panel, label=_("Search (Ctrl+F)"))
         # Translators: Accessible name of the search button in the device menu.
         search_btn.SetName(_("Find devices"))
         search_btn.Bind(wx.EVT_BUTTON, lambda e: self._on_search())
         button_sizer.Add(search_btn, 0, wx.ALL, 5)
 
         # Translators: Button for reloading the device status.
-        self.refresh_btn = wx.Button(panel, label=_("&Refresh (F5)"))
+        self.refresh_btn = wx.Button(panel, label=_("Refresh (F5)"))
         # Translators: Accessible name of the refresh button in the device
         # menu.
         self.refresh_btn.SetName(_("Refresh devices"))
@@ -297,7 +355,7 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
 
         # Translators: Button opens the history of all switch actions and
         # sensor values.
-        history_btn = wx.Button(panel, label=_("&History (Ctrl+H)"))
+        history_btn = wx.Button(panel, label=_("History (Ctrl+H)"))
         # Translators: Accessible name of the history button in the device
         # menu.
         history_btn.SetName(_("Open history"))
@@ -309,7 +367,7 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
 
         # Translators: Button opens the list of platform faults and the
         # devices that did not answer.
-        status_btn = wx.Button(panel, label=_("&Platform status (Ctrl+P)"))
+        status_btn = wx.Button(panel, label=_("Platform status (Ctrl+P)"))
         # Translators: Accessible name of the platform status button.
         status_btn.SetName(_("Open the platform status"))
         status_btn.Bind(wx.EVT_BUTTON,
@@ -319,10 +377,18 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
                                 "devices did not answer"))
         button_sizer.Add(status_btn, 0, wx.ALL, 5)
 
-        # Translators: Button opens the settings dialog (Smart Home).
-        # No "(Alt+E)" in the label: the accelerator comes from the "&" and
-        # NVDA announces it by itself - the bracket was read out on top.
-        settings_btn = wx.Button(panel, label=_("S&ettings"))
+        # Translators: Button opens the settings dialog (Smart Home). The
+        # letter after "Ctrl+" IS the key: choose one that suits the
+        # translated word (German: "Einstellungen (Strg+E)"). Not F, H, P, T
+        # or B - the dialog uses those already.
+        settings_label = _("Settings (Ctrl+S)")
+        letter = ctrl_letter_in(settings_label)
+        if letter is None or letter in self._TAKEN_CTRL_LETTERS:
+            log.warning(f"Settings button names no usable key: {settings_label!r}")
+            letter = None
+        self._settings_key = letter
+        self._settings_shortcut = shortcut_in(settings_label) if letter else None
+        settings_btn = wx.Button(panel, label=settings_label)
         # Translators: Accessible name of the settings button in the device
         # menu.
         settings_btn.SetName(_("Open settings"))
@@ -476,6 +542,88 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
             'type': 'action', 'device': device, 'action': action, 'key': key
         })
         return item
+
+    def _rebuild_children_keeping_focus(self, device_item, label, refill):
+        """Rebuilds the rows of one device and puts the focus back on its row.
+
+        ``label`` is the device node's new text, ``refill`` appends the new
+        rows. VeSync, Cozytouch and Petlibro come here when their live update
+        finds rows that appeared or disappeared.
+
+        The focus is restored by the row's ``key`` where it carries one, and
+        only otherwise by position. Position alone moved the reader onto a
+        different row whenever a row above it came or went: a water heater
+        that starts heating gains "Currently heating" near the top, and the
+        focus slid from "Boost: On" onto "Operating mode" - one Enter away
+        from changing the wrong setting. On an air fryer the end of a
+        programme moved it from the temperature onto "Cannot be operated
+        yet", at the very moment the news was that the food was done.
+
+        When the row really is gone, the search walks back up the old order
+        to the nearest row that survived. Up rather than down on purpose: the
+        rows above are the ones the vanished row belonged to, so the boost
+        duration hands over to the boost switch and the fryer's temperature
+        to the programme state - not to the favorites entry.
+        """
+        focused_item = self.tree.GetFocusedItem()
+        focused_index = -1
+        focused_key = None
+        old_keys = []
+        child, cookie = self.tree.GetFirstChild(device_item)
+        while child.IsOk():
+            old_keys.append((self.tree.GetItemData(child) or {}).get('key'))
+            if focused_item.IsOk() and child == focused_item:
+                focused_index = len(old_keys) - 1
+                focused_key = old_keys[-1]
+            child, cookie = self.tree.GetNextChild(device_item, cookie)
+
+        self._set_device_label(device_item, label)
+        self.tree.DeleteChildren(device_item)
+        refill()
+
+        if focused_index < 0:
+            return
+        children = []
+        by_key = {}
+        child, cookie = self.tree.GetFirstChild(device_item)
+        while child.IsOk():
+            children.append(child)
+            key = (self.tree.GetItemData(child) or {}).get('key')
+            if key is not None:
+                by_key.setdefault(key, child)
+            child, cookie = self.tree.GetNextChild(device_item, cookie)
+
+        target = by_key.get(focused_key)
+        if target is None:
+            # The row is gone: the nearest one above it that survived.
+            for key in reversed(old_keys[:focused_index]):
+                if key is not None and key in by_key:
+                    target = by_key[key]
+                    break
+        if target is None and focused_index < len(children):
+            # Rows without a key (purifiers, fans) keep the old behaviour.
+            target = children[focused_index]
+        if target is None and children:
+            target = children[-1]
+        if target is None or not target.IsOk():
+            return
+        if self.tree.GetFocusedItem() == target:
+            # Already where it belongs. Selecting it again would fire a focus
+            # event for no movement, and the screen reader would read the
+            # row out once more.
+            return
+        self._suppress_tree_focus_event = True
+        try:
+            self.tree.SelectItem(target)
+            # SelectItem moves the focus in a single-selection tree, so a
+            # SetFocusedItem after it fired a SECOND focus event for the same
+            # row: after a programme ended, NVDA announced "Programme state:
+            # standby" twice, eight milliseconds apart. Only nudge the focus
+            # if selecting did not already take it there.
+            if self.tree.GetFocusedItem() != target:
+                self.tree.SetFocusedItem(target)
+        finally:
+            wx.CallAfter(setattr, self, '_suppress_tree_focus_event', False)
 
     def _on_dialog_close(self, event):
         """Handler for closing the dialog - safe teardown"""
@@ -728,6 +876,7 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
                             device = data.get('device')
                             if device:
                                 self._update_device_tree_item_data(device_item, device)
+                                self._refresh_meross_label(device_item)
                                 # Netatmo thermostat: update the device label
                                 # (mode in the name)
                                 if getattr(device, 'is_netatmo', False) and getattr(device, 'is_thermostat', False):
@@ -748,7 +897,9 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
                 focused_new_text = self.tree.GetItemText(new_focused_item)
                 if focused_old_text and focused_new_text != focused_old_text:
                     log.debug(f"Live update: focused item changed: '{focused_old_text}' -> '{focused_new_text}'")
-                    
+
+            self._refresh_favorites_live()
+
             # Update the status line - use _update_status_bar for a consistent
             # format
             self.last_update_time = time.time()
@@ -759,7 +910,28 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
 
         except Exception as e:
             log.debug(f"Live refresh failed: {e}")
-    
+
+    def _refresh_favorites_live(self):
+        """Brings the favorites tab up to the state the poll just delivered.
+
+        Only F5 used to refresh it: a plug switched in the devices tab was
+        still "off" in the favorites half a minute later (live test of
+        2026-12-18), and since 26.12.2 the row itself says so. While the
+        focus is in the favorites tree only the values are written, which
+        moves nothing; otherwise the tree may be rebuilt, which nobody
+        hears.
+        """
+        fav_tree = getattr(self, 'fav_tree', None)
+        if fav_tree is None:
+            return
+        try:
+            if fav_tree.HasFocus():
+                self._update_favorites_in_place()
+            else:
+                self._refresh_favorites_tree()
+        except Exception as e:
+            log.debug(f"Live refresh of the favorites failed: {e}")
+
     def _update_device_tree_item_data(self, device_item, device):
         """
         Updates all dynamic data of a device in the tree view.
@@ -824,13 +996,9 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
                     channel = child_data.get('channel')
                     if channel:
                         is_on = channel.is_on
-                        target_name = channel.name
                     else:
                         is_on = device.is_on if hasattr(device, 'is_on') else False
-                        target_name = device.name
-                    new_label = (_("Turn {name} off") if is_on else _("Turn "
-                                                                         "{name} "
-                                                                         "on")).format(name=target_name)
+                    new_label = self._toggle_row_text(is_on)
                     if new_label != current_text:
                         self.tree.SetItemText(child, new_label)
                 
@@ -934,9 +1102,9 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
                     def _ch_label(ch):
                         return getattr(ch, 'outlet_label', None) or ch.name
                     if offline:
-                        channel_stati = [f"{_ch_label(ch)}: {_('Offline')}" for ch in channels]
+                        channel_stati = [f"{_ch_label(ch)}: {_('offline')}" for ch in channels]
                     else:
-                        channel_stati = [f"{_ch_label(ch)}: {_('On') if ch.is_on else _('Off')}" for ch in channels]
+                        channel_stati = [f"{_ch_label(ch)}: {_('on') if ch.is_on else _('off')}" for ch in channels]
                     return _("Status: {status}").format(status=", ".join(channel_stati))
             elif offline:
                 return _("Status: offline")
@@ -944,7 +1112,7 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
                 is_on = device.is_on if hasattr(device, 'is_on') else False
                 # Translators: Line in the device tree: whether the device is
                 # switched on. It has to keep the beginning it is found by.
-                return _("Status: {status}").format(status=_("On") if is_on else _("Off"))
+                return _("Status: {status}").format(status=_("on") if is_on else _("off"))
         
         # Power line
         # Translators: Beginning of the "Power:" line in the device tree. The
@@ -1148,18 +1316,16 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
                     is_on = channel.is_on if hasattr(channel, 'is_on') else False
                     # Offline first, as in _build_meross_device_children.
                     if getattr(channel, 'is_offline', False):
-                        status = _("Offline")
+                        status = _("offline")
                     else:
-                        status = _("On") if is_on else _("Off")
+                        status = _("on") if is_on else _("off")
                     new_text = _("Status: {status}").format(status=status)
                     if new_text != current_text:
                         self.tree.SetItemText(child, new_text)
             
             if child_data and child_data.get('type') == 'action' and child_data.get('action') == 'toggle':
                 is_on = channel.is_on if hasattr(channel, 'is_on') else False
-                new_label = (_("Turn {name} off") if is_on else _("Turn "
-                                                                     "{name} "
-                                                                     "on")).format(name=channel.name)
+                new_label = self._toggle_row_text(is_on)
                 if new_label != current_text:
                     self.tree.SetItemText(child, new_label)
             
@@ -1241,7 +1407,7 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
                         # The short outlet label, as the line is built.
                         channel_stati = [
                             f"{getattr(ch, 'outlet_label', None) or ch.name}: "
-                            f"{_('On') if ch.is_on else _('Off')}"
+                            f"{_('on') if ch.is_on else _('off')}"
                             for ch in channels]
                         new_status = _("Status: {status}").format(status=", ".join(channel_stati))
                         self.tree.SetItemText(child, new_status)
@@ -1254,6 +1420,7 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
                     self._update_channel_children(child, ch, new_state)
             
             child, cookie = self.tree.GetNextChild(device_item, cookie)
+        self._refresh_meross_label(device_item)
     
     def _update_channel_children(self, channel_item, channel, new_state):
         """
@@ -1271,48 +1438,58 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
             
             # Update the status entry
             if child_data and child_data.get('type') == 'info' and current_text.startswith(_("Status:")):
-                new_text = _("Status: {status}").format(status=_("On") if new_state else _("Off"))
+                new_text = _("Status: {status}").format(status=_("on") if new_state else _("off"))
                 self.tree.SetItemText(child, new_text)
             
             # Update the toggle action
             if child_data and child_data.get('type') == 'action' and child_data.get('action') == 'toggle':
-                label = (_("Turn {name} off") if new_state else _("Turn "
-                                                                     "{name} "
-                                                                     "on")).format(name=channel.name)
+                label = self._toggle_row_text(new_state)
                 self.tree.SetItemText(child, label)
             
             child, cookie = self.tree.GetNextChild(channel_item, cookie)
     
     def _update_status_child(self, device_item, new_state):
         """
-        Updates the status child node of a device entry in the tree view.
+        Updates the on/off of a device entry in the tree view.
+
+        A switchable device has no status info line any more - its
+        "Status: on - press Enter to toggle" row is the toggle action (see
+        _build_meross_device_children) - so the state is written to the
+        device and the toggle row in any case, and to a read-only status
+        line only where there is one.
 
         Args:
             device_item: TreeItemId of the device
             new_state: True = on, False = off
         """
-        # Look for the status child node
+        device_data = self.tree.GetItemData(device_item)
+        if device_data and device_data.get('device'):
+            device_data['device']._is_on = new_state
         child, cookie = self.tree.GetFirstChild(device_item)
         while child.IsOk():
             child_data = self.tree.GetItemData(child)
             if child_data and child_data.get('type') == 'info':
-                # Check whether it is a status entry
                 current_text = self.tree.GetItemText(child)
                 if current_text.startswith(_("Status:")):
-                    # Update the status text
-                    new_text = _("Status: {status}").format(status=_("On") if new_state else _("Off"))
+                    new_text = _("Status: {status}").format(status=_("on") if new_state else _("off"))
                     self.tree.SetItemText(child, new_text)
-                    
-                    # Also update the device object in the plugin cache
-                    device_data = self.tree.GetItemData(device_item)
-                    if device_data and device_data.get('device'):
-                        device_data['device']._is_on = new_state
-
-                    # Adjust the toggle label
-                    self._update_toggle_action_text(device_item, new_state)
-                    
-                    return
+                    break
             child, cookie = self.tree.GetNextChild(device_item, cookie)
+        self._update_toggle_action_text(device_item, new_state)
+        self._refresh_meross_label(device_item)
+
+    @staticmethod
+    def _toggle_row_text(is_on):
+        """The on/off row of a Meross device or outlet and of a VeSync
+        purifier or fan: state and switch in one, like Boost, light and away
+        mode."""
+        if is_on:
+            # Translators: Combined info+action label in the device tree: the
+            # device or outlet is on, Enter switches it. F1 finds its help by
+            # the beginning "Status:".
+            return _("Status: on - press Enter to toggle")
+        # Translators: As above, for a device or outlet that is off.
+        return _("Status: off - press Enter to toggle")
 
     def _update_toggle_action_text(self, device_item, new_state):
         """Updates the label of the toggle entry"""
@@ -1320,12 +1497,8 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
         while child.IsOk():
             child_data = self.tree.GetItemData(child)
             if child_data and child_data.get('type') == 'action' and child_data.get('action') == 'toggle':
-                device = child_data.get('device')
                 channel = child_data.get('channel')
-                target_name = channel.name if channel else (device.name if device else _("Device"))
-                label = (_("Turn {name} off") if new_state else _("Turn "
-                                                                     "{name} "
-                                                                     "on")).format(name=target_name)
+                label = self._toggle_row_text(new_state)
                 self.tree.SetItemText(child, label)
                 if channel:
                     channel._is_on = new_state
@@ -1465,7 +1638,7 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
         # ALWAYS a uniform announcement with a colon
         # Translators: Announcement of an external switch state change.
         ui.message(_("{name}: {status}").format(
-            name=device_name, status=_("On") if new_state else _("Off")))
+            name=device_name, status=_("on") if new_state else _("off")))
     
     def _announce_status_bar(self):
         """Announces the current status of the status line (Ctrl+T)
@@ -1477,19 +1650,12 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
         """
         # First update the status line with the current timestamp
         self._update_status_bar()
-        # Then fetch the text and announce it
+        # Then announce it - with the age of the refresh, which the field
+        # itself leaves out (see _compose_status_text).
         status_text = self._get_status_text()
         if status_text:
-            # Append the relative age of the last refresh.
-            update_time = self.last_update_time
-            if (not update_time and hasattr(self.plugin, '_last_refresh_time')
-                    and self.plugin._last_refresh_time > 0):
-                update_time = self.plugin._last_refresh_time
-            if update_time:
-                age = max(0, int(time.time() - update_time))
-                # Translators: Relative age of the last refresh (Ctrl+T). {sec}
-                # = seconds since the last update.
-                status_text += _(" – last updated {sec} seconds ago").format(sec=age)
+            if self.plugin.devices:
+                status_text = self._compose_status_text(with_age=True)
             ui.message(status_text)
             _beep(BEEP_OFF)  # short confirmation tone (600 Hz)
         else:
@@ -1573,6 +1739,11 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
         if keycode == wx.WXK_ESCAPE:
             self.Close()
             return
+
+        # Alt+letter for the buttons below the notebook while the focus is
+        # in the tree: Windows did not find them from there.
+        if press_outer_mnemonic(event, self.notebook):
+            return
         
         # Ctrl+Tab / Ctrl+Shift+Tab: switch tabs
         if keycode == wx.WXK_TAB and event.ControlDown():
@@ -1597,11 +1768,37 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
             self._show_platform_status_dialog()
             return
 
+        # The keys the buttons name work from anywhere in the dialog. They
+        # used to work in the tree only, so the buttons carried an Alt letter
+        # besides. Not with Alt: Ctrl+Alt is AltGr on a German keyboard.
+        if (keycode == wx.WXK_F5 and not event.ControlDown()
+                and not event.AltDown()):
+            self._on_refresh(None)
+            return
+        if event.ControlDown() and not event.AltDown():
+            if keycode == ord('F'):
+                self._on_search()
+                return
+            if keycode == ord('H'):
+                self._show_history_dialog()
+                return
+            settings_key = getattr(self, '_settings_key', None)
+            if settings_key and keycode == ord(settings_key):
+                self._on_settings(None)
+                return
+
         # Ctrl+T: announce the status (also outside the tree)
         if event.ControlDown() and keycode == ord('T'):
             self._announce_status_bar()
             return
-        
+
+        # F1 outside the trees: every key of the dialog. The trees handle F1
+        # themselves, with help for the selected entry.
+        if (keycode == wx.WXK_F1 and not event.ControlDown()
+                and not event.AltDown() and not event.ShiftDown()):
+            self._show_key_help()
+            return
+
         # Pass on other keys
         event.Skip()
     
@@ -1738,6 +1935,9 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
         Devices are recognised by ``unique_id`` - not by ``uuid``, because
         every sensor of a Meross hub carries the hub's uuid - plus channel and
         action, which is what tells the outlets of one power strip apart.
+        A row that carries a ``key`` is named by it instead of its action:
+        without it every info row of a device had the same name, and the
+        selection on "Wi-Fi signal" came back on the first info row.
         Structural nodes carry no data at all; for them the label up to the
         count is the only identity there is.
         """
@@ -1752,7 +1952,8 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
                        or getattr(device, 'uuid', ''))
                 return '|'.join(('d', str(data.get('type', '')), str(key),
                                  str(data.get('channel', '')),
-                                 str(data.get('action', ''))))
+                                 str(data.get('key')
+                                     or data.get('action') or '')))
         try:
             text = self.tree.GetItemText(item)
         except Exception:
@@ -1806,14 +2007,53 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
         if target is None:
             return False
         try:
-            # EnsureVisible expands the parents on its way - after a rebuild
-            # the category the entry sits in is collapsed again.
+            # After a rebuild the category the entry sits in is collapsed
+            # again; _reveal_item opens it without losing the entry.
+            target = self._reveal_item(target)
+            if target is None:
+                return False
             self.tree.EnsureVisible(target)
             self.tree.SelectItem(target)
         except Exception as e:
             log.debug(f"Restoring the selection failed: {e}")
             return False
         return True
+
+    def _reveal_item(self, item):
+        """Expands the entries above ``item``; returns it, or what replaced it.
+
+        Expanding a Meross device rebuilds its rows (_on_item_expanding), the
+        outlets of a power strip included. EnsureVisible on an entry under a
+        collapsed device therefore deleted the very entry it was asked to
+        show, and the SelectItem after it pointed at nothing: the search
+        found an outlet and left the focus where it was, without a word
+        (live test of 2026-12-18). So the parents are expanded one at a time
+        from the top, and below each the entry is looked up again by its
+        identity. Returns the deepest entry of the path that is still there,
+        or None.
+        """
+        root = self.tree.GetRootItem()
+        chain = []
+        node = item
+        while node.IsOk() and node != root:
+            chain.append(self._tree_item_identity(node))
+            node = self.tree.GetItemParent(node)
+        chain.reverse()
+        node, found = root, None
+        for wanted in chain:
+            if node != root and not self.tree.IsExpanded(node):
+                self.tree.Expand(node)
+            match = None
+            child, cookie = self.tree.GetFirstChild(node)
+            while child.IsOk():
+                if self._tree_item_identity(child) == wanted:
+                    match = child
+                    break
+                child, cookie = self.tree.GetNextChild(node, cookie)
+            if match is None:
+                break
+            node = found = match
+        return found
 
     def _platform_node_label(self, platform, base):
         """Appends the state of a platform to its node in the device tree.
@@ -1861,18 +2101,60 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
         return tuple(parts)
     
     def _on_search(self):
-        """Opens the search dialog"""
+        """Opens the search dialog.
+
+        The hit is selected from the OK button, while the dialog is still
+        open. Closing it then hands the focus back to the tree on the hit
+        itself, and the screen reader reads that one row. Searching after
+        the dialog had closed made it read the row the search started from
+        first, then "Found: ...".
+
+        The text keeps the case it was typed in: it comes back as the
+        default of the next search, and "kitchen" in place of the "Kitchen"
+        just typed reads like a different word on a braille display.
+        """
         # Translators: Prompt and title of the device search dialog.
         dlg = wx.TextEntryDialog(self, _("Enter device name:"), _("Find "
                                                                     "device"), self.search_text)
-        if dlg.ShowModal() == wx.ID_OK:
-            self.search_text = dlg.GetValue().strip().lower()
-            if self.search_text:
-                self._find_device(self.search_text)
-            else:
-                # Translators: Message when the search is cancelled.
-                ui.message(_("Search cancelled"))
+        result = {}
+
+        def on_ok(event):
+            # GetValue() answers what the dialog's own OK handler copies out
+            # of the field, and that handler runs after this one: without
+            # the transfer the first search saw an empty text and reported
+            # "Search cancelled".
+            dlg.TransferDataFromWindow()
+            text = dlg.GetValue().strip()
+            result['text'] = text
+            if text:
+                result['hit'] = self._select_search_hit(text)
+            event.Skip()
+
+        dlg.Bind(wx.EVT_BUTTON, on_ok, id=wx.ID_OK)
+        confirmed = dlg.ShowModal() == wx.ID_OK
         dlg.Destroy()
+        if not confirmed:
+            return
+        self.search_text = result.get('text', '')
+        if not self.search_text:
+            # Translators: Message when the search is cancelled.
+            ui.message(_("Search cancelled"))
+            return
+        if result.get('hit'):
+            try:
+                self.tree.SetFocus()
+            except Exception as e:
+                log.debug(f"Ignored error in _on_search: {e}")
+            return
+        # After the focus has come back, or its announcement cuts this off.
+        wx.CallLater(300, self._say_not_found, self.search_text)
+
+    def _say_not_found(self, search_text):
+        if self._is_destroyed:
+            return
+        tones.beep(200, 100)  # error tone
+        # Translators: Message when the search found no match.
+        ui.message(_("'{text}' not found").format(text=search_text))
     
     def _searchable_items(self):
         """Every entry the search looks at, in tree order.
@@ -1903,40 +2185,80 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
             collect(root)
         return items
 
-    def _find_device(self, search_text):
+    def _search_name(self, entry):
+        """What the search compares an entry with.
+
+        For a device its name and model, not the row: the row of a Meross
+        device ends in its state now, and searching for "on" would have
+        found every device that is switched on.
+        """
+        data = self.tree.GetItemData(entry)
+        if isinstance(data, dict) and data.get('type') == 'device':
+            owner = data.get('channel') or data.get('device')
+            name = getattr(owner, 'name', None)
+            if name:
+                # The model as the row shows it, so "mss310" still finds
+                # every plug of that model.
+                try:
+                    model = (owner.get_type_display()
+                             if hasattr(owner, 'get_type_display')
+                             else getattr(owner, 'type', ''))
+                except Exception:
+                    model = getattr(owner, 'type', '')
+                return f"{name} {model or ''}".casefold()
+        return self.tree.GetItemText(entry).casefold()
+
+    def _select_search_hit(self, search_text):
         """Selects the next entry whose name contains ``search_text``.
 
-        Starts after the current selection and wraps around, so searching
-        for the same text again moves on to the next match.
+        Devices come first: "Temperature" used to land on the category of
+        the temperature sensors before it reached a single device. Searching
+        for the same text again moves on to the next match - through the
+        devices, then the platforms and categories - and wraps around.
+
+        The devices tab comes to the front. Searched from the favorites tab,
+        the focus used to go into the tree of the hidden tab while the
+        favorites stayed on screen.
         """
         wanted = (search_text or "").casefold()
         items = self._searchable_items()
-        start = 0
-        current = self.tree.GetSelection()
-        if current.IsOk():
-            for index, item in enumerate(items):
-                if item == current:
-                    start = index + 1
-                    break
-        for offset in range(len(items)):
-            item = items[(start + offset) % len(items)]
-            label = self.tree.GetItemText(item)
-            if wanted and wanted in label.casefold():
-                # EnsureVisible expands the platform and the category the
-                # entry sits in.
-                self.tree.EnsureVisible(item)
-                self.tree.SelectItem(item)
-                try:
-                    self.tree.SetFocus()
-                except Exception as e:
-                    log.debug(f"Ignored error in _find_device: {e}")
-                # Translators: Announcement of a search hit.
-                ui.message(_("Found: {item}").format(item=label))
-                return True
-        tones.beep(200, 100)  # error tone
-        # Translators: Message when the search found no match.
-        ui.message(_("'{text}' not found").format(text=search_text))
-        return False
+
+        def is_device(entry):
+            data = self.tree.GetItemData(entry)
+            return isinstance(data, dict) and data.get('type') == 'device'
+
+        hits = [entry for entry in items if wanted
+                and wanted in self._search_name(entry)]
+        devices = [entry for entry in hits if is_device(entry)]
+        ordered = devices + [entry for entry in hits if not is_device(entry)]
+        item = None
+        if ordered:
+            current = self.tree.GetSelection()
+            if current.IsOk() and current in ordered:
+                item = ordered[(ordered.index(current) + 1) % len(ordered)]
+            else:
+                # From anywhere else: the next device after the selection,
+                # in tree order.
+                position = (items.index(current)
+                            if current.IsOk() and current in items else -1)
+                group = devices or ordered
+                after = [entry for entry in group
+                         if items.index(entry) > position]
+                item = (after or group)[0]
+        if item is None:
+            return False
+        notebook = getattr(self, 'notebook', None)
+        if notebook is not None and notebook.GetSelection() != 0:
+            notebook.SetSelection(0)
+        # Opens the platform, the category and, for an outlet, the power
+        # strip the entry sits in. No focus here: the search dialog still has
+        # it, and the caller gives it to the tree once the dialog has closed.
+        item = self._reveal_item(item)
+        if item is None:
+            return False
+        self.tree.EnsureVisible(item)
+        self.tree.SelectItem(item)
+        return True
     
     def _jump_to_category(self, index):
         """Jumps to the category with the given index (0-based)"""
@@ -2035,6 +2357,69 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
         # Translators: Window title with online counter.
         self.SetTitle(_("Smart home devices ({online}/{total} online)").format(online=online, total=total))
     
+    def _last_refresh(self):
+        """When the device data was last refreshed (dialog or plugin cache)."""
+        update_time = self.last_update_time
+        if not update_time and hasattr(self.plugin, '_last_refresh_time') and self.plugin._last_refresh_time > 0:
+            update_time = self.plugin._last_refresh_time
+        return update_time
+
+    def _compose_status_text(self, with_age=False):
+        """The status line: counts, last refresh, platforms in trouble.
+
+        The parts are joined with "; " - a reader says that as a pause,
+        while the "|" it used before was read out as a character.
+        ``with_age`` adds how long ago the refresh was, for Ctrl+T: appended
+        as " - last updated 8 seconds ago" it said "updated" twice.
+        """
+        online = sum(1 for d in self.plugin.devices if not (hasattr(d, 'is_offline') and d.is_offline))
+        offline = len(self.plugin.devices) - online
+        update_time = self._last_refresh()
+
+        if update_time:
+            # Absolute time (HH:MM:SS) in the permanently visible field. With
+            # the dialog open, the polling scheduler regularly calls
+            # refresh_all_device_data_live and sets last_update_time to "now";
+            # a relative display running permanently in the field would
+            # therefore be constantly outdated. The relative "X sec ago" is
+            # available on demand in the Ctrl+T announcement instead
+            # (_announce_status_bar).
+            clock = time.strftime("%H:%M:%S", time.localtime(update_time))
+            age = max(0, int(time.time() - update_time))
+            if not with_age:
+                # Translators: Part of the status line: time of the last
+                # refresh in HH:MM:SS format.
+                when = _("updated {time}").format(time=clock)
+            elif age == 1:
+                # Translators: Part of the Ctrl+T announcement: time of the
+                # last refresh, one second ago.
+                when = _("updated {time}, 1 second ago").format(time=clock)
+            else:
+                # Translators: Part of the Ctrl+T announcement: time of the
+                # last refresh and how many seconds ago that was.
+                when = _("updated {time}, {sec} seconds ago").format(
+                    time=clock, sec=age)
+        else:
+            # Translators: Status line hint while no refresh has happened yet.
+            when = _("not yet updated")
+
+        # Translators: Part of the status line: how many devices answer.
+        parts = [_("{online} online, {offline} offline").format(
+            online=online, offline=offline), when]
+
+        # Which platform the numbers really come from. Without it a line
+        # saying "12 online, updated 11:47" reads exactly the same whether
+        # every cloud answered or one of them has been silent since eleven.
+        summary = platform_health.summary_text(
+            getattr(self.plugin, 'platform_health', None),
+            [name for name in ('meross', 'netatmo', 'vesync', 'cozytouch',
+                               'petlibro')
+             if getattr(self.plugin, f"use_{name}", False)],
+            PLATFORM_LABELS)
+        if summary:
+            parts.append(summary)
+        return "; ".join(parts)
+
     def _update_status_bar(self, announce=False):
         """
         Updates the status line
@@ -2053,43 +2438,7 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
 
         online = sum(1 for d in self.plugin.devices if not (hasattr(d, 'is_offline') and d.is_offline))
         offline = len(self.plugin.devices) - online
-
-        # Timestamp: dialog time or plugin cache time
-        update_time = self.last_update_time
-        if not update_time and hasattr(self.plugin, '_last_refresh_time') and self.plugin._last_refresh_time > 0:
-            update_time = self.plugin._last_refresh_time
-
-        if update_time:
-            # Absolute time (HH:MM:SS) in the permanently visible field. With
-            # the dialog open, the polling scheduler regularly calls
-            # refresh_all_device_data_live and sets last_update_time to "now";
-            # a relative display running permanently in the field would
-            # therefore be constantly outdated. The relative "X sec ago" is
-            # available on demand in the Ctrl+T announcement instead
-            # (_announce_status_bar).
-            time_text = time.strftime("%H:%M:%S", time.localtime(update_time))
-        else:
-            # Translators: Status line hint while no refresh has happened yet.
-            time_text = _("not yet updated")
-
-        # Translators: Format of the status line. {online}/{offline} = counts,
-        # {time} = time of the last refresh in HH:MM:SS format.
-        status_text = _("{online} online, {offline} offline | Updated: {time}").format(
-            online=online, offline=offline, time=time_text,
-        )
-
-        # Which platform the numbers really come from. Without it a line
-        # saying "12 online, updated 11:47" reads exactly the same whether
-        # every cloud answered or one of them has been silent since eleven.
-        summary = platform_health.summary_text(
-            getattr(self.plugin, 'platform_health', None),
-            [name for name in ('meross', 'netatmo', 'vesync', 'cozytouch',
-                               'petlibro')
-             if getattr(self.plugin, f"use_{name}", False)],
-            PLATFORM_LABELS)
-        if summary:
-            status_text = f"{status_text} | {summary}"
-
+        status_text = self._compose_status_text()
         self._set_status_text(status_text)
 
         # IMPROVEMENT 2: live region - automatic announcement on important
@@ -2839,9 +3188,19 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
 
         # ---- Channel node (one output of a multi-channel device) ----
         if channel:
-            status = _("Offline") if offline else (_("On") if channel.is_on else _("Off"))
-            info_item = self.tree.AppendItem(node, _("Status: {status}").format(status=status))
-            self.tree.SetItemData(info_item, {'type': 'info', 'device': device, 'channel': channel})
+            # State and switch in one row ("Status: on - press Enter to
+            # toggle"), as Boost, light and away mode always were. Read-only
+            # where nothing can be switched: offline, or a garage door or a
+            # roller shutter (see meross_devices._is_opener).
+            if not offline and not getattr(channel, 'is_opener', False):
+                action_item = self.tree.AppendItem(
+                    node, self._toggle_row_text(channel.is_on))
+                self.tree.SetItemData(action_item, {'type': 'action', 'device': device, 'channel': channel, 'action': 'toggle'})
+                action_items['toggle'] = action_item
+            else:
+                status = _("offline") if offline else (_("on") if channel.is_on else _("off"))
+                info_item = self.tree.AppendItem(node, _("Status: {status}").format(status=status))
+                self.tree.SetItemData(info_item, {'type': 'info', 'device': device, 'channel': channel})
 
             # Power consumption for power-meter channels (with voltage/amperage)
             if channel.has_power_meter:
@@ -2867,15 +3226,6 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
                                                                 "{value} A").format(value=fmt_number(current)))
                     self.tree.SetItemData(current_item, {'type': 'info', 'device': device, 'channel': channel})
 
-            # Action only when online - and never for a garage door or a
-            # roller shutter (see meross_devices._is_opener).
-            if not offline and not getattr(channel, 'is_opener', False):
-                action_text = (_("Turn {name} off") if channel.is_on else _("Turn "
-                                                                               "{name} "
-                                                                               "on")).format(name=channel.name)
-                action_item = self.tree.AppendItem(node, action_text)
-                self.tree.SetItemData(action_item, {'type': 'action', 'device': device, 'channel': channel, 'action': 'toggle'})
-                action_items['toggle'] = action_item
             # A single outlet can be a favorite too - on power strips
             # that is the interesting case ("pump" instead of "all outlets
             # at once"). The channel brings everything needed: its own
@@ -2894,9 +3244,9 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
             def _ch_label(ch):
                 return getattr(ch, 'outlet_label', None) or ch.name
             if offline:
-                channel_stati = [f"{_ch_label(ch)}: {_('Offline')}" for ch in channels]
+                channel_stati = [f"{_ch_label(ch)}: {_('offline')}" for ch in channels]
             else:
-                channel_stati = [f"{_ch_label(ch)}: {_('On') if ch.is_on else _('Off')}" for ch in channels]
+                channel_stati = [f"{_ch_label(ch)}: {_('on') if ch.is_on else _('off')}" for ch in channels]
             status_item = self.tree.AppendItem(node, _("Status: {status}").format(status=", ".join(channel_stati)))
             self.tree.SetItemData(status_item, {'type': 'info', 'device': device})
 
@@ -2935,21 +3285,31 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
                 action_items['diffuser_off'] = action_off
         else:
             # NORMAL DEVICES (plugs, lamps, sensors, hubs)
-            info_lines = self._get_device_info(device)
-            for info_line in info_lines:
+            # Switchable: online, not a sensor or hub, not a garage door or
+            # roller shutter. Its "Status: on" line becomes the switch itself
+            # ("Status: on - press Enter to toggle") instead of an info line
+            # with a "Turn ... off" row of its own further down.
+            switchable = (not device.is_sensor and not getattr(device, 'is_hub', False)
+                          and not getattr(device, 'is_opener', False) and not offline)
+            on_off_lines = (_("Status: on"), _("Status: off"))
+            for info_line in self._get_device_info(device):
+                if switchable and 'toggle' not in action_items and info_line in on_off_lines:
+                    action_item = self.tree.AppendItem(
+                        node, self._toggle_row_text(device.is_on))
+                    self.tree.SetItemData(action_item, {'type': 'action', 'device': device, 'action': 'toggle'})
+                    action_items['toggle'] = action_item
+                    continue
                 info_item = self.tree.AppendItem(node, info_line)
                 self.tree.SetItemData(info_item, {'type': 'info', 'device': device})
 
-            # Toggle only for switchable, online, non-sensor, non-hub devices
-            # - and not for a garage door or a roller shutter.
-            if (not device.is_sensor and not getattr(device, 'is_hub', False)
-                    and not getattr(device, 'is_opener', False) and not offline):
-                action_text = (_("Turn {name} off") if device.is_on else _("Turn "
-                                                                              "{name} "
-                                                                              "on")).format(name=device.name)
-                action_item = self.tree.AppendItem(node, action_text)
-                self.tree.SetItemData(action_item, {'type': 'action', 'device': device, 'action': 'toggle'})
-                action_items['toggle'] = action_item
+            if switchable:
+                if 'toggle' not in action_items:
+                    # No "Status: on/off" line to stand in for - switchable
+                    # all the same.
+                    action_item = self.tree.AppendItem(
+                        node, self._toggle_row_text(device.is_on))
+                    self.tree.SetItemData(action_item, {'type': 'action', 'device': device, 'action': 'toggle'})
+                    action_items['toggle'] = action_item
 
                 # LAMP ACTIONS: brightness, color temperature, RGB (lamp on only)
                 if device.is_light and device.is_on:
@@ -2974,7 +3334,11 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
                         temp = device.get_color_temperature()
                         is_in_rgb = device.is_in_rgb_mode() if hasattr(device, 'is_in_rgb_mode') else None
                         if not is_in_rgb:
-                            if temp is not None and temp > 0:
+                            # 0 is warm white: it is what this add-on sends
+                            # for it (meross_api.set_light_white). With
+                            # "> 0" the row said "Set light color" right
+                            # after warm white had been chosen.
+                            if temp is not None and temp >= 0:
                                 if temp <= 33:
                                     # Translators: Line in the device tree: the
                                     # light colour set. Enter opens the
@@ -3218,8 +3582,8 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
                                     # active heating schedule of a Netatmo
                                     # thermostat. Enter switches to another
                                     # one.
-                                    sched_label = _("Heating schedule: {name} "
-                                                    "- press Enter to switch").format(name=sched['name'])
+                                    sched_label = _("Heating schedule: {schedule} - press "
+                                                    "Enter to change").format(schedule=sched['name'])
                                     break
                             else:
                                 self._prefetch_netatmo_schedules(home_id)
@@ -3323,16 +3687,109 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
                     and data.get('device') is device
                     and not data.get('channel')):
                 self._update_device_tree_item_data(device_item, device)
+                self._refresh_meross_label(device_item)
             return
+        self._refresh_meross_label(parent)
         if not getattr(device, 'is_light', False):
             # A plug keeps its rows, whatever its state: in place as well.
             self._update_device_tree_item_data(parent, device)
             return
         # A lamp gains and loses rows with its state (brightness, colour).
+        # The rows below the switch are replaced and the switch itself stays:
+        # deleting it as well sent the focus up to the lamp and back down,
+        # and NVDA read the lamp, its level and "not selected, expanded"
+        # before the new state.
+        if self._replace_rows_below_focus(
+                parent, item,
+                lambda: self._build_meross_device_children(parent, device)):
+            return
         action_items = self._rebuild_meross_children(parent, device)
         sel = action_items.get('toggle')
         if sel:
             self.tree.SelectItem(sel)
+
+    def _after_lamp_setting(self, item, device, action):
+        """Brings a lamp's rows up to date after its brightness or colour changed.
+
+        The focus stays on the row the change was made from, as after
+        switching. These handlers used to rebuild every row of the lamp, so
+        the focus fell back to the lamp itself and NVDA read it four times
+        after a new brightness (live test of 2026-12-18, a colour lamp). The
+        rows keep their kind across white and colour mode, so they can be
+        rewritten in place.
+        """
+        parent = self.tree.GetItemParent(item)
+        if not parent.IsOk():
+            return
+        self._refresh_meross_label(parent)
+        if self._replace_rows_below_focus(
+                parent, item,
+                lambda: self._build_meross_device_children(parent, device)):
+            return
+        focused = self.tree.GetFocusedItem()
+        was_inside = (focused.IsOk()
+                      and self.tree.GetItemParent(focused) == parent)
+        action_items = self._rebuild_meross_children(parent, device)
+        sel = action_items.get(action)
+        if sel and was_inside:
+            self.tree.SelectItem(sel)
+
+    def _replace_rows_below_focus(self, node, focused, build):
+        """Brings the rows under ``node`` up to date without deleting ``focused``.
+
+        ``build`` is a row builder that appends to ``node``; it runs against a
+        recorder instead of the tree, so nothing is added yet. If the rows
+        down to the focused one line up with the new ones - same kind, same
+        action - they are rewritten in place, the rows below it are deleted
+        and the new ones appended. Nothing above or at the focus is deleted,
+        so the screen reader hears no focus change at all.
+
+        Returns False, having changed nothing, when the rows do not line up
+        or the focus is elsewhere; the caller then rebuilds the usual way.
+        """
+        if not focused or not focused.IsOk() or self.tree.GetFocusedItem() != focused:
+            return False
+        if self.tree.GetItemParent(focused) != node:
+            return False
+        old = []
+        child, cookie = self.tree.GetFirstChild(node)
+        while child.IsOk():
+            old.append(child)
+            child, cookie = self.tree.GetNextChild(node, cookie)
+        index = old.index(focused) if focused in old else -1
+        if index < 0:
+            return False
+
+        recorder = _RowRecorder(self.tree, node)
+        tree = self.tree
+        self.tree = recorder
+        try:
+            build()
+        finally:
+            self.tree = tree
+        rows = recorder.rows
+        if recorder.nested or len(rows) <= index:
+            return False
+
+        def identity(data):
+            data = data or {}
+            return (data.get('type'), data.get('action'), data.get('key'))
+
+        for k in range(index + 1):
+            if identity(self.tree.GetItemData(old[k])) != identity(rows[k][1]):
+                return False
+
+        for k in range(index + 1):
+            text, data = rows[k]
+            if self.tree.GetItemText(old[k]) != text:
+                self.tree.SetItemText(old[k], text)
+            self.tree.SetItemData(old[k], data)
+        for item in old[index + 1:]:
+            self.tree.Delete(item)
+        for text, data in rows[index + 1:]:
+            new_item = self.tree.AppendItem(node, text)
+            self.tree.SetItemData(new_item, data)
+        return True
 
     def _rebuild_meross_children(self, node, device, channel=None):
         """Deletes and rebuilds the rows under ``node``; returns them.
@@ -3604,7 +4061,11 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
             # Help text with the current value
             # Translators: Help text in the light color dialog.
             help_text = _("Choose a light color for {name}.").format(name=device.name) + "\n"
-            if temp is not None:
+            # In colour mode the lamp still remembers its last white, but
+            # that is not what it shows: no "Current setting" then.
+            in_rgb = (device.is_in_rgb_mode()
+                      if hasattr(device, 'is_in_rgb_mode') else None)
+            if temp is not None and not in_rgb:
                 if temp <= 33:
                     # Translators: Current light color in the help text.
                     help_text += _("Current setting: warm white") + "\n"
@@ -3663,10 +4124,7 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
                     # Translators: Confirmation after a light color change.
                     ui.message(_("{name}: {mode} set").format(name=device.name, mode=mode_name))
                     try:
-                        parent = self.tree.GetItemParent(item)
-                        # skip_status_update=True: keep the local cache
-                        self._update_device_item(parent, {'device': device}, skip_status_update=True)
-                        self.tree.Expand(parent)
+                        self._after_lamp_setting(item, device, action)
                     except Exception as e:
                         log.debug(f"Failed to refresh the tree: {e}")
 
@@ -3711,7 +4169,7 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
             help_text = _("Enter the brightness for {name}.").format(name=device.name) + "\n"
             # Translators: Explanation in the dialog that sets the
             # brightness.
-            help_text += _("Value between 0 (off) and 100 (maximum "
+            help_text += _("Value between 1 and 100 (maximum "
                            "brightness).") + "\n"
             if current_luminance is not None:
                 # Translators: Shown in the dialog that sets the
@@ -3734,11 +4192,14 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
                     input_value = input_value.replace('%', '').strip()
 
                     luminance = int(input_value)
-                    if not (0 <= luminance <= 100):
+                    # Not 0: the dialog promised "0 (off)", but a colour
+                    # lamp given 0 stayed on and reported 100% (live test
+                    # of 2026-12-18). Off is the switch row's job.
+                    if not (1 <= luminance <= 100):
                         tones.beep(300, 100)
                         # Translators: Error message for a brightness value
                         # out of range.
-                        ui.message(_("Invalid value: {value}. Allowed: 0 "
+                        ui.message(_("Invalid value: {value}. Allowed: 1 "
                                      "to 100.").format(value=luminance))
                         dlg.Destroy()
                         return
@@ -3750,9 +4211,7 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
                         ui.message(_("{name}: brightness set to {percent}%").format(
                             name=device.name, percent=luminance))
                         try:
-                            parent = self.tree.GetItemParent(item)
-                            self._update_device_item(parent, {'device': device})
-                            self.tree.Expand(parent)
+                            self._after_lamp_setting(item, device, action)
                         except Exception as e:
                             log.debug(f"Failed to refresh the tree: {e}")
 
@@ -3778,7 +4237,7 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
                     tones.beep(300, 100)
                     # Translators: Error message on non-numeric brightness
                     # input.
-                    ui.message(_("Invalid input. Allowed: a number from 0 "
+                    ui.message(_("Invalid input. Allowed: a number from 1 "
                                  "to 100."))
 
             dlg.Destroy()
@@ -3804,6 +4263,9 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
             # previous one is still running.
             ui.message(_("Please wait - the previous action is still running"))
             return
+        # Where the focus was: F5 works anywhere in the dialog, and the focus
+        # goes back there afterwards (see _restore_focus_after_refresh).
+        self._focus_before_refresh = wx.Window.FindFocus()
         # Disable the button and change its text
         # Translators: Temporary label of the refresh button while loading.
         self.refresh_btn.SetLabel(_("Loading..."))
@@ -3829,24 +4291,14 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
                 log.debug(f"Refresh took {elapsed:.1f}s")
                 self._safe_call_after(self._reload_and_notify, elapsed)
             except TimeoutError:
-                self._safe_call_after(self._stop_loading_beep)
-                self._safe_call_after(tones.beep, 200, 200)
-                # Translators: Error message on a refresh timeout.
-                self._safe_call_after(ui.message, _("Timeout – please try "
-                                                    "again"))
-                self._safe_call_after(self._reset_refresh_button)
-            except (ConnectionError, OSError) as e:
-                self._safe_call_after(self._stop_loading_beep)
-                self._safe_call_after(tones.beep, 200, 200)
-                friendly_msg = self._format_network_error(str(e))
-                self._safe_call_after(ui.message, friendly_msg)
-                self._safe_call_after(self._reset_refresh_button)
+                self._safe_call_after(
+                    self._refresh_failed,
+                    # Translators: Error message on a refresh timeout.
+                    _("Timeout – please try again"))
             except Exception as e:
-                self._safe_call_after(self._stop_loading_beep)
-                self._safe_call_after(tones.beep, 200, 200)
-                friendly_msg = self._format_network_error(str(e))
-                self._safe_call_after(ui.message, friendly_msg)
-                self._safe_call_after(self._reset_refresh_button)
+                # ConnectionError and OSError included: the same words.
+                self._safe_call_after(
+                    self._refresh_failed, self._format_network_error(str(e)))
         
         threading.Thread(target=refresh_thread, daemon=True).start()
     
@@ -3876,25 +4328,74 @@ class SmartHomeControlDialog(_NetatmoDialogMixin, _VeSyncDialogMixin, _MerossDia
         online = sum(1 for d in self.plugin.devices if not (hasattr(d, 'is_offline') and d.is_offline))
         if elapsed:
             # Translators: Message after a manual refresh with duration.
-            ui.message(_("Refreshed in {seconds}s - {online} devices online").format(
-                seconds=f"{elapsed:.1f}", online=online))
+            # {seconds} = e.g. "2.4", with the decimal sign of the language.
+            ui.message(_("Refreshed in {seconds} seconds - {online} devices "
+                         "online").format(
+                seconds=fmt_decimal(elapsed, 1), online=online))
         else:
             # Translators: Message after a manual refresh.
             ui.message(_("Refreshed - {online} devices online").format(online=online))
         
         # No _focus_first_tree_item() here: the selection stays where the
-        # user left it. Only a tree that lost the focus entirely gets it back.
-        if not self.tree.HasFocus():
-            self.tree.SetFocus()
-    
+        # user left it.
+        self._restore_focus_after_refresh()
+
+    def _refresh_failed(self, message):
+        """A manual refresh that failed: tone, button, focus, then the message.
+
+        The focus goes back where the refresh was started, as after a
+        successful one. Started from the button, it otherwise stayed on no
+        control at all: the button is disabled while the refresh runs. The
+        message comes after the focus, or the focus announcement cuts it off.
+        """
+        self._stop_loading_beep()
+        tones.beep(200, 200)
+        self._reset_refresh_button()
+        self._restore_focus_after_refresh()
+        wx.CallLater(300, self._say_unless_closed, message)
+
+    def _say_unless_closed(self, message):
+        if not self._is_destroyed:
+            ui.message(message)
+
+    def _restore_focus_after_refresh(self):
+        """Puts the focus back where the refresh was started.
+
+        The refresh button is disabled while it runs, so a refresh started
+        there loses the focus; it goes to the list of the visible tab. F5
+        started anywhere else leaves the focus where it was. It used to go
+        to the list of all devices every time, from the favorites tab too,
+        where that list sits on the other tab.
+        """
+        before = getattr(self, '_focus_before_refresh', None)
+        self._focus_before_refresh = None
+        current = wx.Window.FindFocus()
+        if current is not None and wx.GetTopLevelParent(current) is not self:
+            return  # another window has it now, e.g. the history
+        try:
+            if (before and before is not self.refresh_btn
+                    and before.IsEnabled() and before.IsShownOnScreen()):
+                if current is not before:
+                    before.SetFocus()
+                return
+        except RuntimeError:
+            pass  # that control is gone
+        tree = self.tree
+        notebook = getattr(self, 'notebook', None)
+        fav_tree = getattr(self, 'fav_tree', None)
+        if (notebook is not None and fav_tree is not None
+                and notebook.GetSelection() == 1):
+            tree = fav_tree
+        if not tree.HasFocus():
+            tree.SetFocus()
+
     def _reset_refresh_button(self):
         """Resets the refresh button"""
         # The same text as when it was created - a literal here used to put a
         # German label on an English interface after the first refresh, and
         # moved the accelerator from Alt+R to Alt+K along with it.
-        # Translators: Button that refreshes the device list. & marks the
-        # accelerator, F5 does the same.
-        self.refresh_btn.SetLabel(_("&Refresh (F5)"))
+        # Translators: Button that refreshes the device list. F5 is its key.
+        self.refresh_btn.SetLabel(_("Refresh (F5)"))
         self.refresh_btn.Enable(True)
     
     def _on_settings(self, event):

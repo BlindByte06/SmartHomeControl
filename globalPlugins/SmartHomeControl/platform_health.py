@@ -345,12 +345,13 @@ def summary_text(health, platforms, labels):
     if not trouble:
         return ""
     if fine:
-        # The separator matches the status line the summary is appended to.
+        # The separator matches the status line the summary is appended to:
+        # "; " is a pause for a reader, "|" was read out as a character.
         # Translators: Status line summary. {fine} = platforms that answer,
         # {trouble} = the others with the reason.
-        return _("{fine} up to date | {trouble}").format(
-            fine=", ".join(fine), trouble=" | ".join(trouble))
-    return " | ".join(trouble)
+        return _("{fine} up to date; {trouble}").format(
+            fine=", ".join(fine), trouble="; ".join(trouble))
+    return "; ".join(trouble)
 
 
 def announcement(platform_label, state, entry):
@@ -368,6 +369,28 @@ def announcement(platform_label, state, entry):
     # unreachable.
     return _("{platform} temporarily unreachable").format(
         platform=platform_label)
+
+
+def event_state_text(event):
+    """What happened, without the platform.
+
+    For the event list and its detail view, where the platform has a column
+    and a line of its own: with event_text the row read "Petlibro; Petlibro:
+    connected".
+    """
+    if event['state'] == OK:
+        if event.get('first'):
+            # Translators: Event list of the platform status: the first poll
+            # after signing in. The platform stands in its own column.
+            return _("connected")
+        # Translators: Event list of the platform status: the platform
+        # answers again after a connection loss.
+        return _("reconnected")
+    if event['state'] == PARTIAL:
+        return status_suffix(event)
+    # Translators: Event list of the platform status: the platform did not
+    # answer.
+    return _("temporarily unreachable")
 
 
 def event_text(event, labels):

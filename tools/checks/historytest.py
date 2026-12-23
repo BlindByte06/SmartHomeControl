@@ -85,6 +85,38 @@ def load_history_funcs():
 
 
 
+def test_worker_done_is_passed():
+    """Ein Handler, der worker_done baut, muss es auch weitergeben.
+
+    worker_done schreibt den Verlauf auf dem Worker-Thread. Die Boost-Dauer
+    am Warmwasserboiler definierte es und rief _run_cozytouch_cloud_action
+    ohne das Argument auf: kein Eintrag "Boost-Dauer gesetzt", und die Dauer
+    fehlte der Erkennung, ob ein Boost von selbst endete.
+    """
+    print('== worker_done wird weitergegeben ==')
+    missing = []
+    for name in sorted(os.listdir(BASE)):
+        if not (name.startswith('dialog_') or name == 'device_dialog.py'):
+            continue
+        tree = ast.parse(io.open(os.path.join(BASE, name),
+                                 encoding='utf-8').read())
+        for fn in ast.walk(tree):
+            if not isinstance(fn, ast.FunctionDef):
+                continue
+            defines = any(isinstance(n, ast.FunctionDef)
+                          and n.name == 'worker_done' for n in fn.body)
+            if not defines:
+                continue
+            passed = any(
+                isinstance(n, ast.Call) and any(
+                    isinstance(kw.value, ast.Name)
+                    and kw.value.id == 'worker_done' for kw in n.keywords)
+                for n in ast.walk(fn))
+            if not passed:
+                missing.append(f'{name}:{fn.name}')
+    check('jedes worker_done erreicht den Aufruf', not missing, str(missing))
+
+
 def test_measurements():
     """Messwert-Ansicht: Groessen konsistent, Zeitraum vorhanden."""
     import re
@@ -1508,6 +1540,7 @@ def main():
                 bad.append(f'{name}: {call.strip()[:60]}')
     check('kein _()-Detail mehr in log_action', not bad, str(bad[:3]))
 
+    test_worker_done_is_passed()
     test_measurements()
     test_external_changes()
     test_automatic_origin()

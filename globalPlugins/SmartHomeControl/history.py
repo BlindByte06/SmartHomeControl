@@ -37,7 +37,7 @@ import locale
 import threading
 from datetime import datetime
 
-from .platform_utils import platform_of
+from .platform_utils import PLATFORM_LABELS, platform_of
 from .formatting import fmt_decimal
 
 # Use the NVDA logger (see favorites.py) so this module's messages show up
@@ -1249,17 +1249,34 @@ class DeviceHistory:
         platform = entry.get('platform', '')
         event_type = entry.get('event_type', '')
 
+        # One fact per line: the detail view is a text field read line by
+        # line. The platform by its brand name - the stored key read out as
+        # "[meross]".
+        # Translators: Lines of the detail view of one history entry, the
+        # same words as in the detail view of the platform status.
+        lines = [_("Device: {value}").format(value=device_name)]
+        if platform:
+            lines.append(_("Platform: {value}").format(
+                value=PLATFORM_LABELS.get(platform, platform)))
+        lines.append(_("Time: {value}").format(
+            value=f"{time_abs} ({time_rel})"))
+
         if event_type == 'action':
             action_text = _format_action_text(entry.get('action', ''),
                                               entry.get('details', ''))
+            lines.append(_("Event: {value}").format(value=action_text))
             source = _source_text(entry.get('source', ''))
             if source:
-                action_text = f"{action_text} ({source})"
-            return f"{time_abs} ({time_rel}) – {device_name} [{platform}]: {action_text}"
+                # Translators: Detail view of a history entry: who made the
+                # change - the same values as the "Source" column.
+                lines.append(_("Source: {value}").format(value=source))
+            return "\n".join(lines)
 
         elif event_type == 'sensor':
             sensor_text = format_sensor_values(entry.get('sensor_data') or {})
-            return f"{time_abs} ({time_rel}) – {device_name} [{platform}]: {sensor_text}"
+            # Translators: Detail view of a history entry: the readings.
+            lines.append(_("Readings: {value}").format(value=sensor_text))
+            return "\n".join(lines)
 
         # Translators: Fallback for a history entry of unknown type.
         return _("{time} – {name}: unknown event").format(

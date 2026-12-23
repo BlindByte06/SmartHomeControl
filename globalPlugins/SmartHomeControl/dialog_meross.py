@@ -22,6 +22,8 @@ from .constants import (
 )
 from .history import get_history
 from .dialog_helpers import _beep
+from .formatting import fmt_decimal, fmt_number
+from .platform_utils import platform_of
 
 log = _nvda_log
 
@@ -119,16 +121,8 @@ class _MerossDialogMixin:
             device: MerossDevice object
             is_favorite_view: True when in the favorites view
         """
-        # Main device node. Offline devices are marked in the label itself
-        # (as with Netatmo/Cozytouch) so the offline state is audible right
-        # away, multi-channel devices included.
-        if getattr(device, 'is_offline', False):
-            # Translators: Meross device label when the device is offline.
-            label = _("{name} ({type}) - offline").format(
-                name=device.name, type=device.type)
-        else:
-            label = f"{device.name} ({device.type})"
-        device_item = self.tree.AppendItem(parent_node, label)
+        device_item = self.tree.AppendItem(parent_node,
+                                           self._meross_device_label(device))
         self.tree.SetItemData(device_item, {'type': 'device', 'device': device})
 
         # All child rows (info, actions, channel sub-nodes, favorite) are built
@@ -139,6 +133,83 @@ class _MerossDialogMixin:
         # Device collapsed by default
         self.tree.Collapse(device_item)
 
+    def _meross_device_label(self, device):
+        """The collapsed row of a Meross device: name, model and its state.
+
+        "Lamp (msl120) - on", "Bathroom (ms100) - 21.5°C, 48% humidity":
+        what the device is doing can be heard while arrowing through the
+        list, as on VeSync, Cozytouch and Petlibro, without opening it.
+        Offline devices say so in the same place.
+        """
+        if getattr(device, 'is_offline', False):
+            # Translators: Meross device label when the device is offline.
+            return _("{name} ({type}) - offline").format(
+                name=device.name, type=device.type)
+        label = f"{device.name} ({device.type})"
+        state = self._meross_label_state(device)
+        return f"{label} - {state}" if state else label
+
+    @staticmethod
+    def _meross_label_state(device):
+        """The short state for ``_meross_device_label``, or "".
+
+        Only what changes slowly: on/off and the readings of a sensor. Power
+        and battery stay one level down - a row whose text changes on every
+        poll is a row the braille display keeps redrawing.
+        """
+        try:
+            if getattr(device, 'is_temperature_sensor', False):
+                parts = []
+                temp = device.get_temperature()
+                if temp is not None:
+                    # Translators: A temperature with its unit, put together
+                    # with other pieces into one announcement.
+                    parts.append(_("{temp}°C").format(temp=fmt_decimal(temp, 1)))
+                hum = device.get_humidity()
+                if hum is not None:
+                    # Translators: Relative humidity in the status
+                    # announcement.
+                    parts.append(_("{value}% humidity").format(
+                        value=fmt_number(hum)))
+                return ", ".join(parts)
+            if getattr(device, 'is_water_sensor', False):
+                # None reads as "no water", as on the "Status:" line inside
+                # (see _get_device_info).
+                # Translators: Water leak sensor state in the status
+                # announcement and on the collapsed device row, worded like
+                # the "Status: no water" line inside it.
+                return _("water detected") if device.is_water_detected() else _("no water")
+            # A hub only relays its sensors; a garage door and a diffuser
+            # have a state of their own that on/off would misreport.
+            if (getattr(device, 'is_hub', False) or getattr(device, 'is_sensor', False)
+                    or getattr(device, 'is_opener', False)
+                    or getattr(device, 'is_diffuser', False)):
+                return ""
+            channels = device.get_channels() if hasattr(device, 'get_channels') else []
+            if channels:
+                on = sum(1 for ch in channels if ch.is_on)
+                # Translators: State of a power strip on its collapsed row in
+                # the device tree. {on} = outlets switched on, {total} = all
+                # outlets, e.g. "2 of 4 on".
+                return _("{on} of {total} on").format(on=on, total=len(channels))
+            return _("on") if device.is_on else _("off")
+        except Exception as e:
+            log.debug(f"No state for the label of {getattr(device, 'name', '?')}: {e}")
+            return ""
+
+    def _refresh_meross_label(self, device_item):
+        """Rewrites the collapsed row of a Meross device if its state changed."""
+        if not device_item or not device_item.IsOk():
+            return
+        data = self.tree.GetItemData(device_item)
+        if not data or data.get('type') != 'device' or data.get('channel'):
+            return
+        device = data.get('device')
+        if device is None or platform_of(device) != 'meross':
+            return
+        self._set_device_label(device_item, self._meross_device_label(device),
+                               device)
+
     def _show_color_picker_dialog(self, device, tree_item):
         """Shows an accessible color picker dialog for NVDA users
 
@@ -148,9 +219,14 @@ class _MerossDialogMixin:
         - current RGB values in the custom dialog
         - clear success/error messages
         """
-        # Get the current color for preselection
+        # Get the current color for preselection. In white mode the lamp
+        # still remembers its last colour, but it does not show it: the
+        # dialog then named red as the "current color" of a warm white lamp.
         current_rgb = device.get_rgb_color()
-        
+        if (hasattr(device, 'is_in_rgb_mode')
+                and device.is_in_rgb_mode() is False):
+            current_rgb = None
+
         # Basic colors with better descriptions for screen readers
         # Format: (name, RGB value, description)
         # Translators: Color names and descriptions in the color picker dialog.
@@ -375,11 +451,9 @@ class _MerossDialogMixin:
             # Update the tree (in a separate try block so errors here are not
             # reported as color errors)
             try:
-                parent = self.tree.GetItemParent(tree_item)
-                # skip_status_update=True: keep the local cache (otherwise
-                # _update_status would clear the cache)
-                self._update_device_item(parent, {'device': device}, skip_status_update=True)
-                self.tree.Expand(parent)
+                # Without asking the device again: that would clear the
+                # colour mode just cached above.
+                self._after_lamp_setting(tree_item, device, 'light_rgb')
             except Exception as e:
                 log.debug(f"Failed to refresh the tree after a colour change: {e}")
                 # No error sound - the color was set successfully!

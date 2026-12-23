@@ -28,6 +28,7 @@ from .favorites import get_favorites
 from .formatting import fmt_decimal
 from .errors import log_failure
 from .dialog_helpers import _beep
+from .pump_guard import run_outside_pump
 
 log = _nvda_log
 
@@ -84,10 +85,14 @@ class _NetatmoDialogMixin:
             temp_ctrl.SetSelection(temp_values.index(20.0))
         sizer.Add(temp_ctrl, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
         
-        # Duration option: default duration or until a given time
-        # Translators: Label of the duration section in the thermostat dialog.
-        duration_label = wx.StaticText(dlg, label=_("Duration:"))
-        sizer.Add(duration_label, 0, wx.LEFT | wx.TOP, 8)
+        # Duration option: default duration or until a given time. A group
+        # box rather than a "Duration:" text: NVDA announces the group when
+        # the focus enters it, while a loose text belongs to no control and
+        # was read as the last word of the dialog's description.
+        # Translators: Name of the group with the duration of a new target
+        # temperature in the thermostat dialog.
+        duration_box = wx.StaticBox(dlg, label=_("Duration"))
+        duration_sizer = wx.StaticBoxSizer(duration_box, wx.VERTICAL)
 
         # Determine the default duration from the Netatmo setting
         default_dur_min = getattr(device, '_therm_setpoint_default_duration', None)
@@ -100,7 +105,7 @@ class _NetatmoDialogMixin:
                               "Netatmo app)")
         permanent_cb = wx.CheckBox(dlg, label=default_label)
         permanent_cb.SetValue(True)
-        sizer.Add(permanent_cb, 0, wx.LEFT | wx.RIGHT, 8)
+        duration_sizer.Add(permanent_cb, 0, wx.ALL, 4)
         
         # Time input (hour + minute)
         time_sizer = wx.BoxSizer(wx.HORIZONTAL)
@@ -149,7 +154,8 @@ class _NetatmoDialogMixin:
             minute_ctrl.SetSelection(0)  # :00
         time_sizer.Add(minute_ctrl, 0, wx.RIGHT, 4)
         
-        sizer.Add(time_sizer, 0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
+        duration_sizer.Add(time_sizer, 0, wx.ALL, 4)
+        sizer.Add(duration_sizer, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 8)
         
         # Disable the time controls initially (permanent = checked)
         hour_ctrl.Enable(False)
@@ -168,6 +174,9 @@ class _NetatmoDialogMixin:
         
         dlg.SetSizer(sizer)
         sizer.Fit(dlg)
+        # Start on the temperature: without this the dialog opened on "OK",
+        # and a hasty Enter sent the preselected value.
+        temp_ctrl.SetFocus()
         
         if dlg.ShowModal() != wx.ID_OK:
             dlg.Destroy()
@@ -623,7 +632,7 @@ class _NetatmoDialogMixin:
 
         def worker():
             result = fetch_schedules()
-            wx.CallAfter(on_loaded, result)
+            wx.CallAfter(run_outside_pump, lambda: on_loaded(result))
 
         threading.Thread(target=worker, daemon=True).start()
 
@@ -751,7 +760,7 @@ class _NetatmoDialogMixin:
         if active_sched_name:
             # Translators: Combined info+action label in the device tree.
             sched_label = _("Heating schedule: {schedule} - press Enter to "
-                            "switch").format(schedule=active_sched_name)
+                            "change").format(schedule=active_sched_name)
         else:
             # Translators: Action entry for switching the heating schedule.
             sched_label = _("Switch heating schedule")
@@ -792,9 +801,8 @@ class _NetatmoDialogMixin:
         every 30 s refresh.
         """
         # Update the device label on the main node if needed (mode in the name)
-        new_label = self._get_netatmo_device_label(device)
-        if self.tree.GetItemText(device_item) != new_label:
-            self.tree.SetItemText(device_item, new_label)
+        self._set_device_label(
+            device_item, self._get_netatmo_device_label(device), device)
 
         expected = self._compute_netatmo_thermostat_items(device)
 
@@ -998,7 +1006,7 @@ class _NetatmoDialogMixin:
             if active_sched_name:
                 # Translators: Combined info+action label in the device tree.
                 sched_label = _("Heating schedule: {schedule} - press Enter "
-                                "to switch").format(schedule=active_sched_name)
+                                "to change").format(schedule=active_sched_name)
             sched_item = self.tree.AppendItem(device_item, sched_label)
             self.tree.SetItemData(sched_item, {
                 'type': 'action', 'device': device,

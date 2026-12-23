@@ -35,7 +35,7 @@ from .history import (
     format_share, relative_time, _measurement_labels, local_date, local_time,
     local_datetime, STATE_QUANTITIES,
 )
-from .dialog_helpers import _beep
+from .dialog_helpers import _beep, confirm
 from .constants import BEEP_ON, BEEP_OFF, BEEP_ERROR
 
 # Views
@@ -72,6 +72,11 @@ class _DetailDialog(wx.Dialog):
     def __init__(self, parent, title, text):
         super().__init__(parent, title=title, size=(620, 460))
         sizer = wx.BoxSizer(wx.VERTICAL)
+        # The text field takes its name from the label right before it; with
+        # SetName alone NVDA announced an unnamed edit field.
+        # Translators: Label of the read-only text field in a detail view.
+        sizer.Add(wx.StaticText(self, label=_("Details")), 0,
+                  wx.LEFT | wx.RIGHT | wx.TOP, 8)
         self.text_ctrl = wx.TextCtrl(
             self, value=text,
             style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_RICH2)
@@ -191,6 +196,11 @@ class HistoryDialog(wx.Dialog):
         main_sizer.Add(filter_btn, 0, wx.LEFT | wx.BOTTOM, 8)
 
         # === History list (ListCtrl in report mode) ===
+        # The label is what NVDA names the list by: a list takes its name
+        # from the text right before it, and SetName alone left it as just
+        # "list". _build_columns sets the words for the current view.
+        self.list_label = wx.StaticText(self, label="")
+        main_sizer.Add(self.list_label, 0, wx.LEFT | wx.RIGHT, 8)
         self.list_ctrl = wx.ListCtrl(
             self,
             style=wx.LC_REPORT | wx.LC_SINGLE_SEL | wx.LC_HRULES | wx.LC_VRULES,
@@ -237,9 +247,10 @@ class HistoryDialog(wx.Dialog):
         self.list_ctrl.ClearAll()
         # The same words as the entry in the view selector: whoever tabs into
         # the list hears which of the two they are standing in.
-        self.list_ctrl.SetName(
-            _("Measurements") if self._current_view() == VIEW_MEASUREMENTS
-            else _("Events"))
+        name = (_("Measurements") if self._current_view() == VIEW_MEASUREMENTS
+                else _("Events"))
+        self.list_ctrl.SetName(name)
+        self.list_label.SetLabel(name)
         if self._current_view() == VIEW_MEASUREMENTS:
             # Deliberately only four columns: a screen reader reads EVERY
             # column of the focused row on each arrow key, so eight of them
@@ -313,7 +324,44 @@ class HistoryDialog(wx.Dialog):
         the list instead of to the next view.
         """
         self._build_columns()
-        self._apply_filters()
+        self._apply_filters(later=True)
+
+    def _say(self, text, later=False):
+        """Speaks ``text`` - after the reader, when ``later``.
+
+        A view change is said by NVDA itself (the new entry of the choice).
+        Spoken right away, the count came first and the chosen view was
+        never heard ("13 measurement series" instead of "Measurements").
+        Delayed, and only the last of several quick arrow keys.
+        """
+        timer = getattr(self, '_say_timer', None)
+        if timer is not None:
+            timer.Stop()
+            self._say_timer = None
+        if not later:
+            ui.message(text)
+            return
+        self._say_timer = wx.CallLater(700, self._say_now, text)
+
+    def _say_now(self, text):
+        self._say_timer = None
+        if self:  # not closed in the meantime
+            ui.message(text)
+
+    def _select_first_entry(self):
+        """Selects the newest entry, so the list is read when it gets focus.
+
+        Without a selected row NVDA said only "list" on opening and nothing
+        until an arrow key. A day heading is skipped - the entry below it
+        carries its time.
+        """
+        count = self.list_ctrl.GetItemCount()
+        if not count:
+            return
+        row = next((i for i, rec in enumerate(self._row_data)
+                    if rec is not None), 0)
+        self.list_ctrl.Select(row)
+        self.list_ctrl.Focus(row)
 
     def _get_filter_values(self):
         """Returns the current filter values"""
@@ -334,8 +382,11 @@ class HistoryDialog(wx.Dialog):
 
         return device_uuid, platform, since_hours
 
-    def _apply_filters(self, speak=True):
-        """Applies the filters and refreshes the list"""
+    def _apply_filters(self, speak=True, later=False):
+        """Applies the filters and refreshes the list.
+
+        ``later``: say the count after the reader (see _say).
+        """
         device_uuid, platform, since_hours = self._get_filter_values()
 
         if self._current_view() == VIEW_MEASUREMENTS:
@@ -344,7 +395,7 @@ class HistoryDialog(wx.Dialog):
                 platform=platform,
                 since_hours=since_hours,
             )
-            self._populate_measurements(speak=speak)
+            self._populate_measurements(speak=speak, later=later)
         else:
             # All of them: the boiler alone writes some hundred a day, and a
             # cap of 500 made everything older than a few days vanish from
@@ -356,7 +407,7 @@ class HistoryDialog(wx.Dialog):
                 since_hours=since_hours,
                 platform=platform,
             )
-            self._populate_events(speak=speak)
+            self._populate_events(speak=speak, later=later)
 
     # ------------------------------------------------------------------
     # View: events
@@ -396,7 +447,7 @@ class HistoryDialog(wx.Dialog):
             self._row_data.append(entry)
             row += 1
 
-    def _populate_events(self, speak=True):
+    def _populate_events(self, speak=True, later=False):
         """Fills the list with events, grouped by day.
 
         The day headings save the date on every single row - the biggest win
@@ -409,22 +460,39 @@ class HistoryDialog(wx.Dialog):
             self._fill_events()
         finally:
             self.list_ctrl.Thaw()
+        self._select_first_entry()
 
         count = len(self._current_entries)
         total = self.history.get_event_count()
-        # Translators: Status line of the event view. {count} = shown,
-        # {total} = total number of events.
-        self.status_text.SetLabel(
-            _("{count} events shown (total: {total})").format(
-                count=count, total=total))
+        # The list counts its day headings as rows: "2792 events" and then
+        # "2 of 2874" on the first entry sounded like a mistake. Saying the
+        # days explains the difference.
+        days = self._row_data.count(None)
+        if days > 1:
+            # Translators: Status line of the event view. {count} = shown
+            # events, {days} = days they fall on (each has a heading row in
+            # the list), {total} = total number of events.
+            status = _("{count} events shown, on {days} days (total: "
+                       "{total})").format(count=count, days=days, total=total)
+            # Translators: Message after loading the event list. {days} =
+            # days the events fall on.
+            spoken = _("{count} events on {days} days").format(
+                count=count, days=days)
+        else:
+            # Translators: Status line of the event view. {count} = shown,
+            # {total} = total number of events.
+            status = _("{count} events shown (total: {total})").format(
+                count=count, total=total)
+            # Translators: Message after loading the event list.
+            spoken = _("{count} events").format(count=count)
+        self.status_text.SetLabel(status)
         if not speak:
             return
         if count > 0:
-            # Translators: Message after loading the event list.
-            ui.message(_("{count} events").format(count=count))
+            self._say(spoken, later)
         else:
             # Translators: Message when no events match the filter.
-            ui.message(_("No events found"))
+            self._say(_("No events found"), later)
 
     # ------------------------------------------------------------------
     # View: readings
@@ -454,7 +522,7 @@ class HistoryDialog(wx.Dialog):
         return _("{start} to {end}").format(
             start=local_datetime(first), end=local_datetime(last))
 
-    def _populate_measurements(self, speak=True):
+    def _populate_measurements(self, speak=True, later=False):
         """Fills the list with condensed readings."""
         self.list_ctrl.DeleteAllItems()
         self._row_data = []
@@ -467,6 +535,7 @@ class HistoryDialog(wx.Dialog):
             self.list_ctrl.SetItem(idx, 2, format_measurement(quantity, rec['last']))
             self.list_ctrl.SetItem(idx, 3, self._short_time(rec.get('last_ts')))
             self._row_data.append(rec)
+        self._select_first_entry()
 
         count = len(self._current_entries)
         total = self.history.get_measurement_count()
@@ -486,10 +555,11 @@ class HistoryDialog(wx.Dialog):
             return
         if count > 0:
             # Translators: Message after loading the measurement view.
-            ui.message(_("{count} measurement series").format(count=count))
+            self._say(_("{count} measurement series").format(count=count),
+                      later)
         else:
             # Translators: Message when no measurements match the filter.
-            ui.message(_("No measurements found"))
+            self._say(_("No measurements found"), later)
 
     def _on_apply_filter(self, event):
         """Filter button handler"""
@@ -672,7 +742,7 @@ class HistoryDialog(wx.Dialog):
         events = self.history.get_event_count()
         measurements = self.history.get_measurement_count()
 
-        dlg = wx.MessageDialog(
+        confirmed = confirm(
             self,
             # Translators: Confirmation prompt before deleting the history.
             # {events} = number of events, {measurements} = number of
@@ -682,14 +752,17 @@ class HistoryDialog(wx.Dialog):
                   events=events, measurements=measurements),
             # Translators: Title of the confirmation prompt.
             _("Delete history"),
-            wx.YES_NO | wx.NO_DEFAULT | wx.ICON_WARNING,
-        )
+            # Translators: Button of the prompt that deletes the entire
+            # history.
+            _("&Delete"),
+            # Translators: Button that cancels a safety prompt.
+            _("&Cancel"),
+            icon=wx.ICON_WARNING)
 
-        if dlg.ShowModal() == wx.ID_YES:
+        if confirmed:
             self.history.clear()
             self._current_entries = []
             self._apply_filters(speak=False)
             _beep(BEEP_OFF)  # formerly 600,80 = success
             # Translators: Confirmation after deleting the history.
             ui.message(_("History deleted"))
-        dlg.Destroy()

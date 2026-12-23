@@ -455,7 +455,7 @@ def test_offline_after_sign_in(md):
     start = src.index('def _update_channel_tree_item_data')
     body = src[start:src.index('\n    def ', start + 10)]
     check('auch fuer eine einzelne Steckdose',
-          "is_offline" in body and '_("Offline")' in body)
+          "is_offline" in body and '_("offline")' in body)
 
     # Nach dem Schalten einer Steckdose einer Leiste blieb die Statuszeile
     # des Geraets darueber bis zum naechsten Abruf beim alten Stand.
